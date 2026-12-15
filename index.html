@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f4f0e8">
+  <title>Laurens Puzzels</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header>
+      <p class="eyebrow">Laurens</p>
+      <h1>Schuifpuzzel</h1>
+    </header>
+
+    <section class="scoreboard" aria-label="Spelstand">
+      <div><span>Zetten</span><strong id="moves">0</strong></div>
+      <div><span>Tijd</span><strong id="timer">0:00</strong></div>
+      <button id="shuffle" type="button" aria-label="Puzzel opnieuw starten">Nieuw spel</button>
+    </section>
+
+    <div id="board" class="board" aria-label="Vier keer vier schuifpuzzel"></div>
+
+    <p id="status" class="status" aria-live="polite">Schuif een tegel naar het lege vak.</p>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
