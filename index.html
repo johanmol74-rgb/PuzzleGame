@@ -2,27 +2,79 @@
 <html lang="nl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f4f0e8">
-  <title>Laurens Puzzels</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f5eedb">
+  <meta name="description" content="Ontsnap uit het doolhofhuis in dit handgetekende avontuur.">
+  <title>Oppas in huis — een doolhofavontuur</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <main class="game-shell">
-    <header>
-      <p class="eyebrow">Laurens</p>
-      <h1>Schuifpuzzel</h1>
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="Oppas in huis — hoofdmenu">
+        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span>Oppas in huis</span>
+      </a>
+      <span class="header-note">een getekend doolhofavontuur</span>
     </header>
 
-    <section class="scoreboard" aria-label="Spelstand">
-      <div><span>Zetten</span><strong id="moves">0</strong></div>
-      <div><span>Tijd</span><strong id="timer">0:00</strong></div>
-      <button id="shuffle" type="button" aria-label="Puzzel opnieuw starten">Nieuw spel</button>
+    <section id="menu-screen" class="screen menu-screen" aria-labelledby="game-title">
+      <div class="intro">
+        <p class="eyebrow">Een huis vol geheimen</p>
+        <h1 id="game-title">Vind de uitgang.<br><span>En wees stil.</span></h1>
+        <p class="intro-copy">De gemene oppas is in de buurt. Zoek de sleutel, verken het huis in 3D en ontsnap via de kruiproutes!</p>
+      </div>
+
+      <div class="menu-card">
+        <h2>Kies je avontuur</h2>
+        <div id="level-list" class="level-list" aria-label="Levels"></div>
+        <p id="menu-message" class="menu-message" aria-live="polite">Speel op je eigen tempo. Maar blijf uit haar buurt…</p>
+      </div>
+
+      <p class="menu-help">Computer: <kbd>W</kbd><kbd>S</kbd> lopen, <kbd>A</kbd><kbd>D</kbd> kijken <span aria-hidden="true">·</span> Mobiel: beweeg de joystick</p>
     </section>
 
-    <div id="board" class="board" aria-label="Vier keer vier schuifpuzzel"></div>
+    <section id="game-screen" class="screen game-screen" aria-label="Doolhofspel" hidden>
+      <div class="game-topbar">
+        <button id="back-to-menu" class="text-button" type="button">← Menu</button>
+        <div class="room-heading">
+          <p id="stage-label" class="eyebrow">Level 1</p>
+          <h1 id="room-label">De gang</h1>
+        </div>
+        <div class="key-status" aria-live="polite">
+          <span id="key-icon" class="key-icon" aria-hidden="true">⌁</span>
+          <span id="key-label">Zoek de sleutel</span>
+        </div>
+      </div>
 
-    <p id="status" class="status" aria-live="polite">Schuif een tegel naar het lege vak.</p>
+      <div class="maze-wrap">
+        <canvas id="maze" width="850" height="650" aria-label="Getekend 3D-perspectief van het doolhof. Zoek de sleutel, ontwijk de oppas en let op blauwe kruiproutes."></canvas>
+        <div id="result-panel" class="result-panel" hidden>
+          <p id="result-kicker" class="eyebrow">Gevonden!</p>
+          <h2 id="result-title">De oppas heeft je gezien!</h2>
+          <p id="result-copy">Probeer het level opnieuw en let goed op.</p>
+          <button id="result-button" class="primary-button" type="button">Opnieuw proberen</button>
+        </div>
+      </div>
+
+      <div class="game-footer">
+        <p id="game-hint" class="game-hint" aria-live="polite">W/S lopen, A/D kijken. Zoek de sleutel en ontsnap via blauwe kruiproutes.</p>
+        <div class="room-progress" aria-label="Doolhoven in dit level">
+          <span id="room-progress">Doolhof 1 van 3</span>
+          <span class="progress-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+      </div>
+
+      <div class="touch-controls" aria-label="Aanraakbesturing">
+        <button id="mobile-joystick" class="joystick-base" type="button" aria-label="Virtuele joystick. Sleep een richting op om te lopen.">
+          <span class="joystick-ring" aria-hidden="true"></span>
+          <span id="joystick-thumb" class="joystick-thumb" aria-hidden="true"><span></span></span>
+        </button>
+        <span class="joystick-instruction">Duw omhoog om te lopen.<br>Links/rechts om te kijken.</span>
+      </div>
+    </section>
+
+    <footer class="site-footer">Een avontuur, met potlood getekend <span aria-hidden="true">✳</span></footer>
   </main>
   <script src="app.js"></script>
 </body>
