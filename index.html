@@ -1,81 +1,719 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="nl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#f5eedb">
-  <meta name="description" content="Ontsnap uit het doolhofhuis in dit handgetekende avontuur.">
-  <title>Oppas in huis — een doolhofavontuur</title>
-  <link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#101319">
+<meta name="description" content="Ontsnap uit het huis in een handgetekend 3D-doolhof. Zoek de items en ontwijk de oppas.">
+<title>Oppas in huis 2 — ontsnap uit het getekende huis</title>
+<style>
+:root {
+  --bg: #0f1218;
+  --panel: rgba(22, 26, 35, .72);
+  --panel-solid: #171b25;
+  --line: rgba(255, 255, 255, .11);
+  --text: #f3f1ea;
+  --muted: #9ba1ad;
+  --accent: #ffb454;
+  --accent-2: #7cc4ff;
+  --danger: #ff5d5d;
+  --ok: #7ee2a8;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--text); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+/* ---------- menu ---------- */
+.menu {
+  position: fixed; inset: 0; overflow-y: auto; padding: max(20px, env(safe-area-inset-top)) clamp(18px, 5vw, 64px) 40px;
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(255, 180, 84, .16), transparent 55%),
+    linear-gradient(180deg, rgba(15, 18, 24, .82), rgba(15, 18, 24, .97)),
+    url("assets/wall-brick-pencil.jpg") center / 520px;
+}
+.menu-inner { width: min(1080px, 100%); margin: 0 auto; }
+.top-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0 4vh; }
+.logo { display: flex; align-items: center; gap: 11px; font-weight: 700; letter-spacing: -.02em; }
+.logo i { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 11px; background: var(--accent); color: #231607; font-style: normal; font-size: 20px; transform: rotate(-6deg); }
+.ghost { padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .04); color: var(--muted); font-size: .78rem; }
+.ghost:hover { color: var(--text); background: rgba(255, 255, 255, .08); }
+.hero h1 { max-width: 760px; margin: 0 0 14px; font-size: clamp(2.5rem, 7vw, 5.2rem); line-height: .96; letter-spacing: -.06em; }
+.hero h1 em { color: var(--accent); font-family: Georgia, serif; font-weight: 400; }
+.hero p { max-width: 560px; margin: 0 0 30px; color: var(--muted); font-size: clamp(.95rem, 2vw, 1.08rem); line-height: 1.65; }
+.level-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.level-card {
+  position: relative; display: flex; min-height: 150px; flex-direction: column; justify-content: space-between; overflow: hidden;
+  padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); text-align: left;
+  backdrop-filter: blur(14px); transition: transform .18s ease, border-color .18s ease, background .18s ease;
+}
+.level-card::after { position: absolute; right: -38px; bottom: -48px; width: 160px; height: 160px; background: url("assets/floor-flagstone-pencil.jpg") center / cover; border-radius: 50%; content: ""; opacity: .11; mix-blend-mode: screen; }
+.level-card:not(:disabled):hover { transform: translateY(-3px); border-color: rgba(255, 180, 84, .55); background: rgba(34, 39, 52, .85); }
+.level-card:disabled { cursor: not-allowed; opacity: .5; }
+.level-card .no { color: var(--accent); font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.level-card h2 { margin: 7px 0 3px; font-size: 1.35rem; letter-spacing: -.03em; }
+.level-card p { margin: 0; color: var(--muted); font-size: .8rem; }
+.level-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; font-size: .74rem; color: var(--muted); }
+.badge { padding: 4px 9px; border-radius: 999px; background: rgba(255, 255, 255, .07); font-weight: 650; }
+.badge.done { background: rgba(126, 226, 168, .16); color: var(--ok); }
+.badge.open { background: rgba(255, 180, 84, .17); color: var(--accent); }
+.level-card.final { border-color: rgba(255, 93, 93, .4); background: linear-gradient(135deg, rgba(70, 28, 32, .7), var(--panel)); }
+.level-card.final .no { color: var(--danger); }
+.help { margin-top: 26px; color: var(--muted); font-size: .78rem; line-height: 1.9; }
+kbd { padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: rgba(255, 255, 255, .06); color: var(--text); font-size: .72rem; }
+
+/* ---------- game ---------- */
+.game { position: fixed; inset: 0; background: #000; touch-action: none; user-select: none; -webkit-user-select: none; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.danger { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(ellipse at center, transparent 42%, rgba(255, 40, 40, .62) 100%); }
+.danger.near { opacity: .55; animation: pulse 1.1s ease-in-out infinite; }
+.danger.close { opacity: .95; animation: pulse .55s ease-in-out infinite; }
+@keyframes pulse { 50% { filter: brightness(1.6); } }
+.hud { position: absolute; inset: 0; pointer-events: none; padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 14px max(16px, env(safe-area-inset-left)); }
+.hud > * { pointer-events: auto; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); backdrop-filter: blur(12px); font-size: .78rem; font-weight: 600; }
+.hud-top { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); right: 220px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
+.hud-top > * { pointer-events: auto; }
+.chip button { padding: 0; border: 0; background: none; font-weight: 700; }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.chip.warn .dot { background: var(--accent); }
+.chip.alert .dot { background: var(--danger); }
+.chip.item.have { border-color: rgba(126, 226, 168, .5); color: var(--ok); }
+.minimap { position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); padding: 7px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); backdrop-filter: blur(12px); }
+.minimap canvas { display: block; width: 190px; height: auto; border-radius: 10px; }
+.legend { display: flex; gap: 10px; justify-content: center; margin-top: 5px; font-size: .62rem; color: var(--muted); }
+.legend i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; }
+.toast { position: absolute; left: 50%; bottom: 17%; max-width: 86%; padding: 11px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); backdrop-filter: blur(12px); font-size: .9rem; text-align: center; transform: translateX(-50%); transition: opacity .3s; pointer-events: none; }
+.crosshair { position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255, 255, 255, .5); pointer-events: none; }
+.lock-hint { position: absolute; bottom: 24px; left: 50%; padding: 8px 14px; border-radius: 999px; background: var(--panel); font-size: .75rem; color: var(--muted); transform: translateX(-50%); pointer-events: none; }
+.sheet { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(8, 10, 14, .72); backdrop-filter: blur(6px); }
+.sheet-card { width: min(440px, 100%); padding: 28px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel-solid); text-align: center; box-shadow: 0 30px 80px rgba(0, 0, 0, .5); }
+.sheet-card .eyebrow { margin: 0 0 8px; color: var(--accent); font-size: .7rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+.sheet-card.bad .eyebrow { color: var(--danger); }
+.sheet-card h2 { margin: 0 0 10px; font-size: 1.7rem; letter-spacing: -.04em; }
+.sheet-card p { margin: 0 0 22px; color: var(--muted); font-size: .9rem; line-height: 1.6; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.btn { padding: 12px 20px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .06); font-weight: 650; }
+.btn.primary { border-color: transparent; background: var(--accent); color: #231607; }
+
+/* touch */
+.touch { position: absolute; bottom: 0; top: 24%; display: none; }
+.touch.left { left: 0; width: 45%; }
+.touch.right { right: 0; width: 55%; }
+.stick { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border: 2px solid rgba(255, 255, 255, .3); border-radius: 50%; background: rgba(255, 255, 255, .07); pointer-events: none; }
+.stick b { position: absolute; top: 50%; left: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: rgba(255, 255, 255, .45); }
+@media (pointer: coarse) { .touch { display: block; } .lock-hint, .crosshair { display: none; } }
+@media (max-width: 760px), (max-height: 520px) {
+  .minimap canvas { width: 118px; }
+  .legend { display: none; }
+  .hud-top { right: 150px; }
+  .chip { padding: 6px 10px; font-size: .7rem; }
+}
+</style>
 </head>
 <body>
-  <main class="game-shell">
-    <header class="site-header">
-      <a class="brand" href="#" aria-label="Oppas in huis — hoofdmenu">
-        <span class="brand-mark" aria-hidden="true">✳</span>
-        <span>Oppas in huis</span>
-      </a>
-      <span class="header-note">een getekend doolhofavontuur</span>
-    </header>
 
-    <section id="menu-screen" class="screen menu-screen" aria-labelledby="game-title">
-      <div class="intro">
-        <p class="eyebrow">Een huis vol geheimen</p>
-        <h1 id="game-title">Vind de uitgang.<br><span>En wees stil.</span></h1>
-        <p class="intro-copy">De gemene oppas is in de buurt. Zoek de sleutel, verken het huis in 3D en ontsnap via de kruiproutes!</p>
-      </div>
-
-      <div class="menu-card">
-        <h2>Kies je avontuur</h2>
-        <div id="level-list" class="level-list" aria-label="Levels"></div>
-        <p id="menu-message" class="menu-message" aria-live="polite">Speel op je eigen tempo. Maar blijf uit haar buurt…</p>
-      </div>
-
-      <p class="menu-help">Computer: <kbd>W</kbd><kbd>S</kbd> lopen, <kbd>A</kbd><kbd>D</kbd> kijken <span aria-hidden="true">·</span> Mobiel: beweeg de joystick</p>
+<main id="menu" class="menu">
+  <div class="menu-inner">
+    <div class="top-row">
+      <div class="logo"><i>✳</i> Oppas in huis</div>
+      <button class="ghost" id="reset-progress" type="button">Voortgang wissen</button>
+    </div>
+    <section class="hero">
+      <h1>Ontsnap uit het huis. <em>Ze luistert mee.</em></h1>
+      <p>Een handgetekend 3D-doolhof. Zoek de sleutel en andere voorwerpen, kruip door smalle doorgangen waar de oppas niet door past en bereik de deur voordat ze je vindt.</p>
     </section>
+    <section class="level-grid" id="level-grid" aria-label="Levels"></section>
+    <p class="help">
+      <b>Computer:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> lopen en zijwaarts · muis om rond te kijken (ook omhoog/omlaag) · <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> draaien &nbsp;|&nbsp;
+      <b>Tablet/telefoon (landschap):</b> linkervinger = bewegen, rechtervinger = rondkijken
+    </p>
+  </div>
+</main>
 
-    <section id="game-screen" class="screen game-screen" aria-label="Doolhofspel" hidden>
-      <div class="game-topbar">
-        <button id="back-to-menu" class="text-button" type="button">← Menu</button>
-        <div class="room-heading">
-          <p id="stage-label" class="eyebrow">Level 1</p>
-          <h1 id="room-label">De gang</h1>
-        </div>
-        <div class="key-status" aria-live="polite">
-          <span id="key-icon" class="key-icon" aria-hidden="true">⌁</span>
-          <span id="key-label">Zoek de sleutel</span>
-        </div>
-      </div>
+<section id="game" class="game" hidden>
+  <canvas id="view"></canvas>
+  <div class="danger" id="danger"></div>
+  <div class="crosshair"></div>
+  <div class="hud">
+    <div class="hud-top">
+      <span class="chip"><button id="btn-menu" type="button">← Menu</button></span>
+      <span class="chip" id="chip-room">Level 1 · Doolhof 1/3</span>
+      <span class="chip" id="chip-nanny"><i class="dot"></i><span id="nanny-text">Oppas slaapt nog</span></span>
+      <span id="chip-items"></span>
+      <span class="chip"><button id="btn-full" type="button">⛶ Beeldscherm</button></span>
+    </div>
+    <div class="minimap">
+      <canvas id="mini" width="380" height="260" aria-label="Minimap"></canvas>
+      <div class="legend"><span><i style="background:#ff5d5d"></i>Oppas</span><span><i style="background:#7cc4ff"></i>Jij</span><span><i style="background:#7ee2a8"></i>Deur</span></div>
+    </div>
+    <div class="toast" id="toast" style="opacity:0"></div>
+    <div class="lock-hint" id="lock-hint">Klik om rond te kijken met de muis</div>
+  </div>
+  <div class="touch left" id="touch-left"></div>
+  <div class="touch right" id="touch-right"></div>
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-card" id="sheet-card">
+      <p class="eyebrow" id="sheet-eyebrow"></p>
+      <h2 id="sheet-title"></h2>
+      <p id="sheet-copy"></p>
+      <div class="actions" id="sheet-actions"></div>
+    </div>
+  </div>
+</section>
 
-      <div class="maze-wrap">
-        <canvas id="maze" width="850" height="650" aria-label="Getekend 3D-perspectief van het doolhof. Zoek de sleutel, ontwijk de oppas en let op blauwe kruiproutes."></canvas>
-        <div id="result-panel" class="result-panel" hidden>
-          <p id="result-kicker" class="eyebrow">Gevonden!</p>
-          <h2 id="result-title">De oppas heeft je gezien!</h2>
-          <p id="result-copy">Probeer het level opnieuw en let goed op.</p>
-          <button id="result-button" class="primary-button" type="button">Opnieuw proberen</button>
-        </div>
-      </div>
+<script>
+'use strict';
 
-      <div class="game-footer">
-        <p id="game-hint" class="game-hint" aria-live="polite">W/S lopen, A/D kijken. Zoek de sleutel en ontsnap via blauwe kruiproutes.</p>
-        <div class="room-progress" aria-label="Doolhoven in dit level">
-          <span id="room-progress">Doolhof 1 van 3</span>
-          <span class="progress-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-        </div>
-      </div>
+/* =====================  constants  ===================== */
+const S = 2.0;            // celbreedte (m)
+const T = 0.3;            // muurdikte (30 cm)
+const P = S + T;
+const WALL_H = 1.8;       // muurhoogte
+const ARCH_H = 0.6;       // onderkant van kruipdoorgang
+const EYE = 0.9, EYE_CRAWL = 0.4;
+const FOV = 1.25;         // horizontaal, radialen
+const TEX = 512;
+const PLAYER_R = 0.27;
+const PLAYER_SPEED = 3.3;
+const CRAWL_SPEED = 1.5;
+const FOG = [20, 22, 31];
+const SAVE_KEY = 'oppas2.unlocked';
+const DONE_KEY = 'oppas2.finale';
 
-      <div class="touch-controls" aria-label="Aanraakbesturing">
-        <button id="mobile-joystick" class="joystick-base" type="button" aria-label="Virtuele joystick. Sleep een richting op om te lopen.">
-          <span class="joystick-ring" aria-hidden="true"></span>
-          <span id="joystick-thumb" class="joystick-thumb" aria-hidden="true"><span></span></span>
-        </button>
-        <span class="joystick-instruction">Duw omhoog om te lopen.<br>Links/rechts om te kijken.</span>
-      </div>
-    </section>
+const LEVELS = [
+  { name: 'Level 1', sub: 'De gang',      C: 8,  R: 6,  rooms: 3, speed: 1.2,  wait: 14, items: 1, arches: 3 },
+  { name: 'Level 2', sub: 'De keuken',    C: 10, R: 7,  rooms: 3, speed: 1.4,  wait: 12, items: 1, arches: 4 },
+  { name: 'Level 3', sub: 'De woonkamer', C: 11, R: 8,  rooms: 3, speed: 1.55, wait: 11, items: 2, arches: 4 },
+  { name: 'Level 4', sub: 'De zolder',    C: 13, R: 9,  rooms: 3, speed: 1.7,  wait: 10, items: 2, arches: 5 },
+  { name: 'Level 5', sub: 'De kelder',    C: 15, R: 10, rooms: 3, speed: 1.85, wait: 9,  items: 2, arches: 6 },
+  { name: 'Eindspel', sub: 'De voordeur', C: 19, R: 12, rooms: 1, speed: 2.05, wait: 8,  items: 2, arches: 8, final: true }
+];
+const ITEM_TYPES = [
+  { id: 'key',  label: 'Sleutel',  icon: '🗝' },
+  { id: 'fuse', label: 'Zekering', icon: '⚡' }
+];
 
-    <footer class="site-footer">Een avontuur, met potlood getekend <span aria-hidden="true">✳</span></footer>
-  </main>
-  <script src="app.js"></script>
+const $ = (s) => document.querySelector(s);
+const menuEl = $('#menu'), gameEl = $('#game'), view = $('#view'), vctx = view.getContext('2d');
+const mini = $('#mini'), mctx = mini.getContext('2d');
+
+/* =====================  textures  ===================== */
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+function pencilHatch(c, x, y, w, h, r, density, alpha) {
+  c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+  c.strokeStyle = `rgba(40,38,42,${alpha})`; c.lineWidth = 1;
+  for (let i = 0; i < density; i++) {
+    const px = x + r() * w, py = y + r() * h, len = 8 + r() * 22;
+    c.beginPath(); c.moveTo(px, py); c.lineTo(px + len * .7, py + len * .7 + (r() - .5) * 3); c.stroke();
+  }
+  c.restore();
+}
+function wobbleLine(c, r, x1, y1, x2, y2, width) {
+  c.lineWidth = width; c.beginPath(); c.moveTo(x1 + (r() - .5), y1 + (r() - .5));
+  c.quadraticCurveTo((x1 + x2) / 2 + (r() - .5) * 3, (y1 + y2) / 2 + (r() - .5) * 3, x2 + (r() - .5), y2 + (r() - .5)); c.stroke();
+}
+function paperBase(c, tint, r) {
+  c.fillStyle = tint; c.fillRect(0, 0, TEX, TEX);
+  for (let i = 0; i < 1400; i++) { c.fillStyle = `rgba(${r() > .5 ? '255,250,235' : '90,80,70'},${r() * .05})`; c.fillRect(r() * TEX, r() * TEX, 2 + r() * 3, 2 + r() * 3); }
+}
+function proceduralBricks() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = TEX; const c = cv.getContext('2d'), r = rng(7);
+  paperBase(c, '#d6cdb6', r);
+  const rows = 6, bw = TEX / 3, bh = TEX / rows;
+  c.strokeStyle = 'rgba(32,30,34,.9)'; c.lineCap = 'round';
+  for (let j = 0; j < rows; j++) for (let i = -1; i < 4; i++) {
+    const x = i * bw + (j % 2 ? bw / 2 : 0), y = j * bh;
+    c.fillStyle = `rgba(${150 + r() * 40},${96 + r() * 30},${72 + r() * 25},.22)`; c.fillRect(x, y, bw, bh);
+    pencilHatch(c, x, y, bw, bh, r, 60, .28);
+    wobbleLine(c, r, x, y, x + bw, y, 2.2); wobbleLine(c, r, x, y, x, y + bh, 2.2);
+  }
+  return cv;
+}
+function proceduralFloor() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = TEX; const c = cv.getContext('2d'), r = rng(13);
+  paperBase(c, '#cdc4ad', r); const n = 4, w = TEX / n; c.strokeStyle = 'rgba(32,30,34,.85)'; c.lineCap = 'round';
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    c.fillStyle = `rgba(${90 + r() * 40},${90 + r() * 30},${90 + r() * 30},.18)`; c.fillRect(i * w, j * w, w, w);
+    pencilHatch(c, i * w, j * w, w, w, r, 90, .22);
+    wobbleLine(c, r, i * w, j * w, (i + 1) * w, j * w, 2); wobbleLine(c, r, i * w, j * w, i * w, (j + 1) * w, 2);
+  }
+  return cv;
+}
+function proceduralCeiling() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = TEX; const c = cv.getContext('2d'), r = rng(29);
+  paperBase(c, '#b9b3a2', r); pencilHatch(c, 0, 0, TEX, TEX, r, 700, .16);
+  c.strokeStyle = 'rgba(32,30,34,.5)'; for (let i = 0; i < 4; i++) wobbleLine(c, r, 0, i * 64 + 32, TEX, i * 64 + 32, 1.5);
+  return cv;
+}
+function loadTexture(url, fallback) {
+  return new Promise((resolve) => {
+    const finish = (canvas) => { const d = canvas.getContext('2d').getImageData(0, 0, TEX, TEX).data; resolve(d); };
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const cv = document.createElement('canvas'); cv.width = cv.height = TEX;
+        const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(img, 0, 0, TEX, TEX);
+        c.getImageData(0, 0, 1, 1); // geeft een fout bij file://
+        finish(cv);
+      } catch { finish(fallback()); }
+    };
+    img.onerror = () => finish(fallback());
+    img.src = url;
+  });
+}
+let texWall, texFloor, texCeil;
+
+/* ---------- sprites (getekend in canvas) ---------- */
+function makeSprite(w, h, draw) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); c.lineCap = 'round'; c.lineJoin = 'round'; draw(c, w, h, rng(5)); return cv; }
+function ink(c, w) { c.strokeStyle = '#1a1820'; c.lineWidth = w || 4; }
+function shadow(c, w, h) { c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(w / 2, h - 8, w * .32, 8, 0, 0, 7); c.fill(); }
+function hatchShape(c, r, x, y, w, h, color) {
+  c.save(); c.clip(); c.strokeStyle = color; c.lineWidth = 1.5;
+  for (let i = -h; i < w; i += 6) { c.beginPath(); c.moveTo(x + i, y + h); c.lineTo(x + i + h, y); c.stroke(); } c.restore();
+}
+const sprites = {};
+function buildSprites() {
+  sprites.key = makeSprite(128, 128, (c, w, h) => {
+    shadow(c, w, h); c.translate(64, 64); c.rotate(-.6);
+    c.fillStyle = '#ffc14a'; ink(c, 5);
+    c.beginPath(); c.arc(-26, 0, 18, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = '#2a2330'; c.beginPath(); c.arc(-26, 0, 7, 0, 7); c.fill();
+    c.fillStyle = '#ffc14a'; c.beginPath(); c.rect(-9, -5, 48, 10); c.fill(); c.stroke();
+    c.beginPath(); c.rect(26, 5, 8, 15); c.rect(14, 5, 8, 11); c.fill(); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 2; c.beginPath(); c.moveTo(-12, -2); c.lineTo(34, -2); c.stroke();
+  });
+  sprites.fuse = makeSprite(128, 128, (c, w, h) => {
+    shadow(c, w, h); ink(c, 5);
+    c.fillStyle = '#9cd8ff'; c.beginPath(); c.roundRect(48, 22, 32, 74, 10); c.fill(); c.stroke();
+    c.fillStyle = '#b8b2a3'; c.beginPath(); c.rect(44, 14, 40, 14); c.rect(44, 92, 40, 14); c.fill(); c.stroke();
+    ink(c, 3); c.strokeStyle = '#ff8a2a'; c.lineWidth = 4; c.beginPath(); c.moveTo(64, 34); c.lineTo(56, 50); c.lineTo(72, 62); c.lineTo(60, 84); c.stroke();
+  });
+  sprites.nanny = makeSprite(200, 320, (c, w, h, r) => {
+    shadow(c, w, h); ink(c, 5);
+    c.fillStyle = '#4b2f63'; c.beginPath(); c.moveTo(68, 120); c.lineTo(132, 120); c.lineTo(160, 300); c.lineTo(40, 300); c.closePath();
+    c.fill(); hatchShape(c, r, 40, 120, 120, 180, 'rgba(255,255,255,.14)'); c.stroke();
+    c.fillStyle = '#f2e9d8'; c.beginPath(); c.moveTo(78, 150); c.lineTo(122, 150); c.lineTo(134, 282); c.lineTo(66, 282); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#4b2f63'; c.beginPath(); c.roundRect(34, 126, 22, 110, 10); c.roundRect(144, 126, 22, 110, 10); c.fill(); c.stroke();
+    c.fillStyle = '#f0c9a4'; c.beginPath(); c.arc(45, 244, 13, 0, 7); c.arc(155, 244, 13, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = '#c8c1d0'; c.beginPath(); c.arc(100, 40, 24, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = '#f0c9a4'; c.beginPath(); c.ellipse(100, 82, 34, 40, 0, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = '#c8c1d0'; c.beginPath(); c.ellipse(100, 62, 38, 22, 0, Math.PI, 0); c.fill(); c.stroke();
+    c.lineWidth = 4; c.strokeStyle = '#1a1820'; c.beginPath(); c.arc(86, 82, 9, 0, 7); c.arc(114, 82, 9, 0, 7); c.moveTo(95, 82); c.lineTo(105, 82); c.stroke();
+    c.fillStyle = '#ff3b3b'; c.beginPath(); c.arc(86, 83, 3.5, 0, 7); c.arc(114, 83, 3.5, 0, 7); c.fill();
+    c.lineWidth = 5; c.beginPath(); c.moveTo(74, 68); c.lineTo(94, 76); c.moveTo(126, 68); c.lineTo(106, 76); c.stroke();
+    c.strokeStyle = '#8a1b25'; c.beginPath(); c.moveTo(86, 108); c.quadraticCurveTo(100, 98, 114, 108); c.stroke();
+  });
+  const door = (open) => makeSprite(160, 256, (c, w, h) => {
+    shadow(c, w, h); ink(c, 6);
+    c.fillStyle = open ? '#3c6b4f' : '#6e4a33'; c.beginPath(); c.roundRect(24, 10, 112, 236, [56, 56, 4, 4]); c.fill();
+    c.save(); c.clip(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 2;
+    for (let x = 34; x < 136; x += 18) { c.beginPath(); c.moveTo(x, 10); c.lineTo(x, 246); c.stroke(); } c.restore();
+    ink(c, 6); c.beginPath(); c.roundRect(24, 10, 112, 236, [56, 56, 4, 4]); c.stroke();
+    c.fillStyle = '#ffc14a'; c.beginPath(); c.arc(112, 140, 8, 0, 7); c.fill(); c.stroke();
+    if (open) { c.fillStyle = 'rgba(126,226,168,.55)'; c.beginPath(); c.roundRect(40, 40, 80, 190, [40, 40, 0, 0]); c.fill(); }
+    else { c.fillStyle = '#ff5d5d'; c.beginPath(); c.roundRect(60, 120, 40, 34, 6); c.fill(); c.stroke(); c.beginPath(); c.arc(80, 118, 13, Math.PI, 0); c.stroke(); }
+  });
+  sprites.doorLocked = door(false); sprites.doorOpen = door(true);
+}
+
+/* =====================  maze  ===================== */
+let maze = null; // { C,R,TW,TH,tiles }
+const cellCenter = (c) => c * P + T + S / 2;
+const tileIdx = (v) => { const k = Math.floor(v / P), r = v - k * P; return r < T ? 2 * k : 2 * k + 1; };
+const tlo = (i) => Math.floor(i / 2) * P + (i & 1 ? T : 0);
+const thi = (i) => tlo(i) + (i & 1 ? S : T);
+const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+function cellLinked(c, r, dx, dy) {
+  const nc = c + dx, nr = r + dy;
+  if (nc < 0 || nr < 0 || nc >= maze.C || nr >= maze.R) return false;
+  return maze.tiles[2 * r + 1 + dy][2 * c + 1 + dx] === 0;
+}
+function bfs(fromC, fromR) {
+  const d = new Int16Array(maze.C * maze.R).fill(-1), q = [[fromC, fromR]]; d[fromR * maze.C + fromC] = 0;
+  for (let h = 0; h < q.length; h++) {
+    const [c, r] = q[h];
+    for (const [dx, dy] of DIRS) if (cellLinked(c, r, dx, dy)) {
+      const i = (r + dy) * maze.C + c + dx; if (d[i] < 0) { d[i] = d[r * maze.C + c] + 1; q.push([c + dx, r + dy]); }
+    }
+  }
+  return d;
+}
+function buildMaze(cfg) {
+  const { C, R } = cfg, TW = 2 * C + 1, TH = 2 * R + 1;
+  const tiles = Array.from({ length: TH }, () => new Uint8Array(TW).fill(1));
+  const seen = new Uint8Array(C * R), stack = [[0, 0]]; seen[0] = 1; tiles[1][1] = 0;
+  while (stack.length) {
+    const [c, r] = stack[stack.length - 1];
+    const opts = DIRS.filter(([dx, dy]) => { const nc = c + dx, nr = r + dy; return nc >= 0 && nr >= 0 && nc < C && nr < R && !seen[nr * C + nc]; });
+    if (!opts.length) { stack.pop(); continue; }
+    const [dx, dy] = pick(opts); const nc = c + dx, nr = r + dy;
+    tiles[2 * r + 1 + dy][2 * c + 1 + dx] = 0; tiles[2 * nr + 1][2 * nc + 1] = 0; seen[nr * C + nc] = 1; stack.push([nc, nr]);
+  }
+  maze = { C, R, TW, TH, tiles };
+  // extra openingen: meerdere routes naar de uitgang
+  let loops = Math.floor(C * R * 0.16), guard = 0;
+  while (loops > 0 && guard++ < 600) {
+    const c = Math.floor(Math.random() * C), r = Math.floor(Math.random() * R), [dx, dy] = pick(DIRS);
+    const nc = c + dx, nr = r + dy; if (nc < 0 || nr < 0 || nc >= C || nr >= R) continue;
+    const ty = 2 * r + 1 + dy, tx = 2 * c + 1 + dx; if (tiles[ty][tx] === 1) { tiles[ty][tx] = 0; loops--; }
+  }
+  const dist = bfs(0, 0); let far = 0; dist.forEach((v, i) => { if (v > dist[far]) far = i; });
+  // kruipdoorgangen: korte doorsteken waar de oppas niet door past
+  const cand = [];
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) for (const [dx, dy] of [[1, 0], [0, 1]]) {
+    const nc = c + dx, nr = r + dy; if (nc >= C || nr >= R) continue;
+    if (tiles[2 * r + 1 + dy][2 * c + 1 + dx] !== 1) continue;
+    cand.push({ tx: 2 * c + 1 + dx, ty: 2 * r + 1 + dy, gain: Math.abs(dist[r * C + c] - dist[nr * C + nc]) });
+  }
+  cand.sort((a, b) => b.gain - a.gain);
+  const top = cand.slice(0, Math.max(cfg.arches * 4, 12)); let made = 0;
+  while (made < cfg.arches && top.length) { const i = Math.floor(Math.random() * top.length); const w = top.splice(i, 1)[0]; if (w.gain < 6) continue; tiles[w.ty][w.tx] = 2; made++; }
+  return { dist, far };
+}
+
+/* =====================  game state  ===================== */
+const state = {
+  level: 0, room: 0, running: false, over: false, time: 0,
+  px: 0, py: 0, yaw: 0, pitch: 0, eye: EYE, bob: 0, speed: 0,
+  items: [], door: null, nanny: null, nannyWake: 0, danger: 0, pathDist: 99, dangerClock: 0,
+  hint: '', hintAt: 0
+};
+let unlocked = Math.min(LEVELS.length - 1, Math.max(0, Number(localStorage.getItem(SAVE_KEY)) || 0));
+if (location.search.includes('unlock')) unlocked = LEVELS.length - 1;
+
+function startLevel(i) {
+  state.level = i; state.room = 0; menuEl.hidden = true; gameEl.hidden = false; startRoom();
+  resize(); if (!state.running) { state.running = true; lastT = performance.now(); requestAnimationFrame(frame); }
+}
+function startRoom() {
+  const cfg = LEVELS[state.level];
+  const { dist, far } = buildMaze(cfg);
+  const C = maze.C;
+  state.px = cellCenter(0); state.py = cellCenter(0); state.yaw = Math.PI / 4 * (Math.random() < .5 ? 0 : 1); state.pitch = 0; state.eye = EYE;
+  const exit = [far % C, Math.floor(far / C)];
+  state.door = { x: cellCenter(exit[0]), y: cellCenter(exit[1]), c: exit[0], r: exit[1] };
+  const maxD = dist[far], used = new Set([0, far]);
+  const spots = []; dist.forEach((v, i) => { if (v >= maxD * .35 && !used.has(i)) spots.push(i); });
+  state.items = [];
+  for (let n = 0; n < cfg.items; n++) {
+    const far2 = spots.filter((i) => !used.has(i) && [...used].every((u) => Math.abs((u % C) - (i % C)) + Math.abs(Math.floor(u / C) - Math.floor(i / C)) > 4));
+    const idx = pick(far2.length ? far2 : spots); used.add(idx);
+    state.items.push({ type: ITEM_TYPES[n].id, x: cellCenter(idx % C), y: cellCenter(Math.floor(idx / C)), got: false });
+  }
+  const nspots = []; dist.forEach((v, i) => { if (v >= maxD * .55 && !used.has(i)) nspots.push(i); });
+  const ni = pick(nspots.length ? nspots : [far]);
+  state.nanny = { x: cellCenter(ni % C), y: cellCenter(Math.floor(ni / C)), tx: null, ty: null, walk: 0 };
+  state.nannyWake = cfg.wait; state.over = false; state.time = 0; state.danger = 0; state.pathDist = 99;
+  hideSheet(); updateHud(); buildItemChips();
+  toast(cfg.final ? 'Eindspel — dit is je laatste kans.' : `${cfg.sub} · doolhof ${state.room + 1} van ${cfg.rooms}. Zoek: ${state.items.map((i) => ITEM_TYPES.find((t) => t.id === i.type).label.toLowerCase()).join(' en ')}.`, 4200);
+}
+
+/* ---------- collision ---------- */
+const solidAt = (x, y) => { const tx = tileIdx(x), ty = tileIdx(y); return tx < 0 || ty < 0 || tx >= maze.TW || ty >= maze.TH || maze.tiles[ty][tx] === 1; };
+const archAt = (x, y) => { const tx = tileIdx(x), ty = tileIdx(y); return tx >= 0 && ty >= 0 && tx < maze.TW && ty < maze.TH && maze.tiles[ty][tx] === 2; };
+function blocked(x, y, r, passArch) {
+  for (const [ox, oy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) {
+    const tx = tileIdx(x + ox), ty = tileIdx(y + oy);
+    if (tx < 0 || ty < 0 || tx >= maze.TW || ty >= maze.TH) return true;
+    const t = maze.tiles[ty][tx]; if (t === 1 || (t === 2 && !passArch)) return true;
+  }
+  return false;
+}
+function slide(e, dx, dy, r, passArch) {
+  if (!blocked(e.x + dx, e.y, r, passArch)) e.x += dx;
+  if (!blocked(e.x, e.y + dy, r, passArch)) e.y += dy;
+}
+
+/* =====================  input  ===================== */
+const keys = new Set();
+let mouseLook = false, touchMove = { x: 0, y: 0 }, look = { dx: 0, dy: 0 };
+addEventListener('keydown', (e) => { if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) { keys.add(e.code); e.preventDefault(); } });
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+view.addEventListener('click', () => { if (!matchMedia('(pointer: coarse)').matches && !state.over && view.requestPointerLock) view.requestPointerLock(); });
+document.addEventListener('pointerlockchange', () => { mouseLook = document.pointerLockElement === view; $('#lock-hint').hidden = mouseLook; });
+addEventListener('mousemove', (e) => { if (mouseLook) { look.dx += e.movementX; look.dy += e.movementY; } });
+
+function bindTouch(zone, onStart, onMove, onEnd, makeStick) {
+  let id = null, ox = 0, oy = 0, stick = null;
+  zone.addEventListener('pointerdown', (e) => {
+    if (id !== null) return; id = e.pointerId; zone.setPointerCapture(id); ox = e.clientX; oy = e.clientY;
+    if (makeStick) { stick = document.createElement('div'); stick.className = 'stick'; stick.innerHTML = '<b></b>'; stick.style.left = ox + 'px'; stick.style.top = oy + 'px'; gameEl.appendChild(stick); }
+    onStart && onStart(e);
+  });
+  zone.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== id) return;
+    const dx = e.clientX - ox, dy = e.clientY - oy;
+    if (stick) { const m = Math.min(1, Math.hypot(dx, dy) / 55), a = Math.atan2(dy, dx); stick.firstChild.style.transform = `translate(${Math.cos(a) * m * 55}px,${Math.sin(a) * m * 55}px)`; }
+    onMove(dx, dy, e);
+  });
+  const end = (e) => { if (e.pointerId !== id) return; id = null; if (stick) { stick.remove(); stick = null; } onEnd && onEnd(); };
+  zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
+}
+bindTouch($('#touch-left'), null, (dx, dy) => { const m = Math.min(1, Math.hypot(dx, dy) / 55), a = Math.atan2(dy, dx); touchMove = { x: Math.cos(a) * m, y: Math.sin(a) * m }; }, () => { touchMove = { x: 0, y: 0 }; }, true);
+let lastLx = 0, lastLy = 0;
+bindTouch($('#touch-right'), (e) => { lastLx = e.clientX; lastLy = e.clientY; }, (dx, dy, e) => { look.dx += (e.clientX - lastLx) * 1.6; look.dy += (e.clientY - lastLy) * 1.6; lastLx = e.clientX; lastLy = e.clientY; }, null, false);
+
+/* =====================  update  ===================== */
+let lastT = 0, hudTimer = 0;
+function update(dt) {
+  if (state.over) return;
+  state.time += dt;
+  state.yaw += look.dx * 0.0032; state.pitch = Math.max(-.42, Math.min(.42, state.pitch - look.dy * 0.0032)); look.dx = look.dy = 0;
+  if (keys.has('ArrowLeft')) state.yaw -= 2.2 * dt; if (keys.has('ArrowRight')) state.yaw += 2.2 * dt;
+  if (keys.has('ArrowUp')) state.pitch = Math.min(.42, state.pitch + 1.4 * dt); if (keys.has('ArrowDown')) state.pitch = Math.max(-.42, state.pitch - 1.4 * dt);
+
+  let f = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0) - touchMove.y;
+  let s = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + touchMove.x;
+  const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
+  const crawling = archAt(state.px, state.py);
+  const speed = crawling ? CRAWL_SPEED : PLAYER_SPEED;
+  const dx = Math.cos(state.yaw), dy = Math.sin(state.yaw);
+  const mx = (dx * f - dy * s) * speed * dt;
+  const my = (dy * f + dx * s) * speed * dt;
+  const p = { x: state.px, y: state.py };
+  slide(p, mx, my, PLAYER_R, true); state.px = p.x; state.py = p.y;
+  state.speed = Math.hypot(mx, my) / Math.max(dt, 1e-4);
+  state.bob += state.speed * dt * 2.6;
+  state.eye += ((archAt(state.px, state.py) ? EYE_CRAWL : EYE) - state.eye) * Math.min(1, dt * 9);
+
+  for (const it of state.items) if (!it.got && Math.hypot(it.x - state.px, it.y - state.py) < .8) {
+    it.got = true; const t = ITEM_TYPES.find((x) => x.id === it.type); toast(`${t.label} gevonden!`, 2200); buildItemChips(); beep(660, .12, .12); setTimeout(() => beep(880, .14, .12), 110);
+  }
+  const d = state.door;
+  if (Math.hypot(d.x - state.px, d.y - state.py) < .9) {
+    if (state.items.every((i) => i.got)) return finishRoom();
+    if (performance.now() - state.hintAt > 2500) { state.hintAt = performance.now(); toast('De deur zit op slot. Zoek eerst alle voorwerpen.', 2400); }
+  }
+  updateNanny(dt);
+}
+function updateNanny(dt) {
+  const n = state.nanny, cfg = LEVELS[state.level];
+  state.nannyWake = Math.max(0, state.nannyWake - dt);
+  const pc = Math.min(maze.C - 1, Math.max(0, Math.floor(state.px / P))), pr = Math.min(maze.R - 1, Math.max(0, Math.floor(state.py / P)));
+  const dm = bfs(pc, pr);
+  const nc = Math.min(maze.C - 1, Math.max(0, Math.floor(n.x / P))), nr = Math.min(maze.R - 1, Math.max(0, Math.floor(n.y / P)));
+  state.pathDist = dm[nr * maze.C + nc] < 0 ? 99 : dm[nr * maze.C + nc];
+  if (state.nannyWake > 0) return;
+  const atTarget = n.tx === null || Math.hypot(n.tx - n.x, n.ty - n.y) < .06;
+  if (atTarget) {
+    if (nc === pc && nr === pr) { n.tx = state.px; n.ty = state.py; }
+    else {
+      let best = null, bd = dm[nr * maze.C + nc];
+      for (const [dx, dy] of DIRS) if (cellLinked(nc, nr, dx, dy)) { const v = dm[(nr + dy) * maze.C + nc + dx]; if (v >= 0 && (best === null || v < bd)) { best = [nc + dx, nr + dy]; bd = v; } }
+      if (best) { n.tx = cellCenter(best[0]); n.ty = cellCenter(best[1]); }
+    }
+  } else if (nc === pc && nr === pr) { n.tx = state.px; n.ty = state.py; }
+  if (n.tx !== null) {
+    const ddx = n.tx - n.x, ddy = n.ty - n.y, dl = Math.hypot(ddx, ddy) || 1, step = Math.min(dl, cfg.speed * dt);
+    slide(n, ddx / dl * step, ddy / dl * step, .2, false); n.walk += step * 5;
+  }
+  if (Math.hypot(n.x - state.px, n.y - state.py) < .85) catchPlayer();
+}
+function catchPlayer() {
+  state.over = true; if (document.exitPointerLock) document.exitPointerLock(); beep(110, .5, .3);
+  showSheet({ bad: true, eyebrow: 'Gepakt!', title: 'De oppas heeft je gevonden', copy: 'Ze sleept je terug naar je kamer. Je begint het level opnieuw — gebruik de kruipdoorgangen om haar af te schudden.',
+    actions: [{ label: 'Opnieuw proberen', primary: true, fn: () => startLevel(state.level) }, { label: 'Menu', fn: toMenu }] });
+}
+function finishRoom() {
+  const cfg = LEVELS[state.level]; beep(523, .15, .15); setTimeout(() => beep(784, .25, .15), 150);
+  if (state.room + 1 < cfg.rooms) { state.room++; startRoom(); toast(`Doolhof ${state.room + 1} van ${cfg.rooms}`, 2500); return; }
+  state.over = true; if (document.exitPointerLock) document.exitPointerLock();
+  if (cfg.final) {
+    localStorage.setItem(DONE_KEY, '1');
+    return showSheet({ eyebrow: 'Eindspel uitgespeeld', title: 'Je bent ontsnapt!', copy: 'De voordeur valt achter je dicht. De oppas blijft verbijsterd achter in het getekende huis. Goed gedaan!', actions: [{ label: 'Naar het menu', primary: true, fn: toMenu }] });
+  }
+  if (state.level + 1 > unlocked) { unlocked = state.level + 1; localStorage.setItem(SAVE_KEY, String(unlocked)); }
+  showSheet({ eyebrow: `${cfg.name} voltooid`, title: 'Ontsnapt!', copy: `Je bent ${cfg.rooms} doolhoven door. ${LEVELS[state.level + 1].name} is nu ontgrendeld.`,
+    actions: [{ label: `Start ${LEVELS[state.level + 1].name}`, primary: true, fn: () => startLevel(state.level + 1) }, { label: 'Menu', fn: toMenu }] });
+}
+
+/* =====================  audio  ===================== */
+let actx = null;
+function beep(freq, dur, vol) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = freq; o.type = 'sine'; g.gain.value = vol || .1;
+    g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime + dur); o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+  } catch { /* geluid is optioneel */ }
+}
+
+/* =====================  render  ===================== */
+let rw = 640, rh = 360, frameImg = null, depthSolid, depthArch, archTop, archBot, rowDistF, rowDistC;
+const HIT_MAX = 14, hT = new Float32Array(HIT_MAX), hS = new Uint8Array(HIT_MAX), hK = new Uint8Array(HIT_MAX), hU = new Float32Array(HIT_MAX);
+function resize() {
+  const aspect = innerWidth / Math.max(1, innerHeight), small = innerWidth < 900;
+  rh = small ? 300 : 400; rw = Math.min(900, Math.round(rh * aspect));
+  view.width = rw; view.height = rh; frameImg = vctx.createImageData(rw, rh);
+  for (let i = 3; i < frameImg.data.length; i += 4) frameImg.data[i] = 255;
+  depthSolid = new Float32Array(rw); depthArch = new Float32Array(rw); archTop = new Float32Array(rw); archBot = new Float32Array(rw);
+}
+addEventListener('resize', resize);
+
+function castRay(px, py, rdx, rdy) {
+  let ix = tileIdx(px), iy = tileIdx(py), n = 0; const sx = rdx > 0 ? 1 : -1, sy = rdy > 0 ? 1 : -1;
+  for (let g = 0; g < 400 && n < HIT_MAX; g++) {
+    const tx = rdx !== 0 ? ((rdx > 0 ? thi(ix) : tlo(ix)) - px) / rdx : Infinity;
+    const ty = rdy !== 0 ? ((rdy > 0 ? thi(iy) : tlo(iy)) - py) / rdy : Infinity;
+    let t, side;
+    if (tx < ty) { t = tx; side = 0; ix += sx; } else { t = ty; side = 1; iy += sy; }
+    if (ix < 0 || iy < 0 || ix >= maze.TW || iy >= maze.TH) break;
+    const k = maze.tiles[iy][ix];
+    if (k) { hT[n] = t; hS[n] = side; hK[n] = k; hU[n] = side === 0 ? py + t * rdy : px + t * rdx; n++; if (k === 1) break; }
+  }
+  return n;
+}
+
+function render() {
+  const W = rw, H = rh, data = frameImg.data;
+  const dirX = Math.cos(state.yaw), dirY = Math.sin(state.yaw), pl = Math.tan(FOV / 2), plX = -dirY * pl, plY = dirX * pl;
+  const proj = (W / 2) / pl, horizon = H / 2 + state.pitch * H + Math.sin(state.bob) * (state.speed > .1 ? 3 : 0) * (H / 400);
+  const eye = state.eye, px = state.px, py = state.py;
+
+  // vloer en plafond
+  for (let y = 0; y < H; y++) {
+    const floor = y > horizon, off = Math.abs(y - horizon) + .0001;
+    const d = (floor ? eye : WALL_H - eye) * proj / off, tex = floor ? texFloor : texCeil;
+    const k = Math.max(0, Math.min(1, 1.12 - d / 15)), fk = 1 - k;
+    let wx = px + (dirX - plX) * d, wy = py + (dirY - plY) * d; const sx = 2 * plX * d / W, sy = 2 * plY * d / W;
+    let o = y * W * 4;
+    const tone = floor ? 1.04 : .8;
+    for (let x = 0; x < W; x++, wx += sx, wy += sy, o += 4) {
+      const u = ((wx * .5) % 1 + 1) % 1, v = ((wy * .5) % 1 + 1) % 1, ti = (((v * TEX) | 0) * TEX + ((u * TEX) | 0)) * 4;
+      data[o] = tex[ti] * k * tone + FOG[0] * fk; data[o + 1] = tex[ti + 1] * k * tone + FOG[1] * fk; data[o + 2] = tex[ti + 2] * k * tone + FOG[2] * fk;
+    }
+  }
+
+  // muren (van ver naar dichtbij)
+  for (let x = 0; x < W; x++) {
+    const camX = 2 * x / W - 1, rdx = dirX + plX * camX, rdy = dirY + plY * camX, n = castRay(px, py, rdx, rdy);
+    depthSolid[x] = 1e9; depthArch[x] = 1e9; archTop[x] = archBot[x] = 0;
+    for (let k = n - 1; k >= 0; k--) {
+      const t = hT[k], arch = hK[k] === 2;
+      if (!arch) depthSolid[x] = t; else if (t < depthArch[x]) depthArch[x] = t;
+      const top = horizon - (WALL_H - eye) * proj / t, bot = arch ? horizon - (ARCH_H - eye) * proj / t : horizon + eye * proj / t;
+      if (arch && t <= depthArch[x]) { archTop[x] = top; archBot[x] = bot; }
+      const y0 = Math.max(0, Math.ceil(top)), y1 = Math.min(H - 1, Math.floor(bot)); if (y1 < y0) continue;
+      const u = ((hU[k] * .5) % 1 + 1) % 1, tu = ((u * TEX) | 0);
+      const shade = Math.max(0, Math.min(1, 1.18 - t / 14)) * (hS[k] ? .8 : 1) * (arch ? .85 : 1), fk = 1 - shade;
+      const tint = arch ? [.78, .9, 1.15] : [1, 1, 1];
+      const kz = t / proj;
+      for (let y = y0; y <= y1; y++) {
+        const z = eye + (horizon - y) * kz, v = Math.max(0, Math.min(.999, (WALL_H - z) / WALL_H));
+        const ti = (((v * TEX) | 0) * TEX + tu) * 4, o = (y * W + x) * 4;
+        data[o] = Math.min(255, texWall[ti] * shade * tint[0] * .95 + FOG[0] * fk); data[o + 1] = Math.min(255, texWall[ti + 1] * shade * tint[1] * .95 + FOG[1] * fk); data[o + 2] = Math.min(255, texWall[ti + 2] * shade * tint[2] * .95 + FOG[2] * fk);
+      }
+      if (arch && y1 >= 0 && y1 < H) { for (let q = Math.max(0, y1 - 1); q <= y1; q++) { const o = (q * W + x) * 4; data[o] = 25; data[o + 1] = 22; data[o + 2] = 30; } }
+    }
+  }
+  vctx.putImageData(frameImg, 0, 0);
+
+  // sprites
+  const list = [];
+  const door = state.door; list.push({ x: door.x, y: door.y, img: state.items.every((i) => i.got) ? sprites.doorOpen : sprites.doorLocked, h: 1.55, z: 0 });
+  for (const it of state.items) if (!it.got) list.push({ x: it.x, y: it.y, img: sprites[it.type], h: .55, z: .28 + Math.sin(state.time * 2.4 + it.x) * .06 });
+  const n = state.nanny; list.push({ x: n.x, y: n.y, img: sprites.nanny, h: 1.65, z: Math.abs(Math.sin(n.walk)) * .05, sway: Math.sin(n.walk) * .04 });
+  const invDet = 1 / (plX * dirY - dirX * plY);
+  list.forEach((s) => { const rx = s.x - px, ry = s.y - py; s.tx = invDet * (dirY * rx - dirX * ry); s.ty = invDet * (-plY * rx + plX * ry); });
+  list.sort((a, b) => b.ty - a.ty);
+  for (const s of list) {
+    if (s.ty < .15) continue;
+    const sh = s.h * proj / s.ty, sw = sh * s.img.width / s.img.height, cx = W / 2 * (1 + (s.tx + (s.sway || 0)) / s.ty);
+    const bottom = horizon + (eye - s.z) * proj / s.ty, top = bottom - sh, x0 = Math.floor(cx - sw / 2), x1 = Math.ceil(cx + sw / 2);
+    for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) {
+      if (s.ty > depthSolid[x]) continue;
+      const sx = ((x - (cx - sw / 2)) / sw) * s.img.width; let y0 = top, y1 = bottom;
+      const segs = [];
+      if (s.ty > depthArch[x] && archBot[x] > archTop[x]) { if (archTop[x] > y0) segs.push([y0, Math.min(y1, archTop[x])]); if (archBot[x] < y1) segs.push([Math.max(y0, archBot[x]), y1]); } else segs.push([y0, y1]);
+      for (const [a, b] of segs) {
+        if (b <= a) continue; const sy = (a - top) / sh * s.img.height, sh2 = (b - a) / sh * s.img.height;
+        vctx.drawImage(s.img, sx, sy, Math.max(1, s.img.width / sw), sh2, x, a, 1, b - a);
+      }
+    }
+  }
+}
+
+/* ---------- minimap ---------- */
+function drawMini() {
+  const W = mini.width, H = mini.height; mctx.clearRect(0, 0, W, H);
+  const cs = Math.min(W / (maze.TW), H / (maze.TH)), ox = (W - cs * maze.TW) / 2, oy = (H - cs * maze.TH) / 2;
+  mctx.fillStyle = 'rgba(8,10,14,.55)'; mctx.fillRect(0, 0, W, H);
+  for (let y = 0; y < maze.TH; y++) for (let x = 0; x < maze.TW; x++) {
+    const t = maze.tiles[y][x]; if (!t) continue; mctx.fillStyle = t === 1 ? '#8c93a3' : '#4aa3ff'; mctx.fillRect(ox + x * cs, oy + y * cs, cs + .5, cs + .5);
+  }
+  const X = (v) => ox + (v / P) * 2 * cs, Y = (v) => oy + (v / P) * 2 * cs;
+  mctx.fillStyle = '#7ee2a8'; mctx.beginPath(); mctx.arc(X(state.door.x), Y(state.door.y), cs * .9, 0, 7); mctx.fill();
+  mctx.fillStyle = '#ffc14a'; for (const it of state.items) if (!it.got) { mctx.beginPath(); mctx.arc(X(it.x), Y(it.y), cs * .6, 0, 7); mctx.fill(); }
+  mctx.fillStyle = '#ff5d5d'; mctx.beginPath(); mctx.arc(X(state.nanny.x), Y(state.nanny.y), cs * 1, 0, 7); mctx.fill();
+  mctx.save(); mctx.translate(X(state.px), Y(state.py)); mctx.rotate(state.yaw); mctx.fillStyle = '#7cc4ff';
+  mctx.beginPath(); mctx.moveTo(cs * 1.4, 0); mctx.lineTo(-cs, cs); mctx.lineTo(-cs, -cs); mctx.closePath(); mctx.fill(); mctx.restore();
+}
+
+/* =====================  hud / ui  ===================== */
+let toastTimer = 0;
+function toast(msg, ms = 2500) { const t = $('#toast'); t.textContent = msg; t.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.opacity = 0; }, ms); }
+function buildItemChips() {
+  $('#chip-items').innerHTML = state.items.map((i) => { const t = ITEM_TYPES.find((x) => x.id === i.type); return `<span class="chip item${i.got ? ' have' : ''}">${t.icon} ${t.label}${i.got ? ' ✓' : ''}</span>`; }).join('');
+}
+function updateHud() {
+  const cfg = LEVELS[state.level]; $('#chip-room').textContent = cfg.final ? 'Eindspel' : `${cfg.name} · doolhof ${state.room + 1}/${cfg.rooms}`;
+}
+function updateDanger() {
+  const chip = $('#chip-nanny'), txt = $('#nanny-text'), dg = $('#danger'); let cls = '', msg = '', ring = '';
+  if (state.nannyWake > 0) { msg = `Oppas wakker over ${Math.ceil(state.nannyWake)}s`; cls = 'warn'; }
+  else if (state.pathDist <= 2) { msg = 'Ze is vlakbij!'; cls = 'alert'; ring = 'close'; }
+  else if (state.pathDist <= 5) { msg = 'Voetstappen in de buurt…'; cls = 'warn'; ring = 'near'; }
+  else { msg = 'Oppas zoekt je'; }
+  chip.className = 'chip ' + cls; txt.textContent = msg; dg.className = 'danger ' + ring;
+  if (ring && performance.now() - state.dangerClock > (ring === 'close' ? 450 : 900)) { state.dangerClock = performance.now(); beep(ring === 'close' ? 70 : 55, .18, .22); }
+}
+function showSheet({ bad, eyebrow, title, copy, actions }) {
+  $('#sheet-card').className = 'sheet-card' + (bad ? ' bad' : ''); $('#sheet-eyebrow').textContent = eyebrow; $('#sheet-title').textContent = title; $('#sheet-copy').textContent = copy;
+  const box = $('#sheet-actions'); box.innerHTML = '';
+  actions.forEach((a) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (a.primary ? ' primary' : ''); b.textContent = a.label; b.onclick = a.fn; box.appendChild(b); });
+  $('#sheet').hidden = false; box.firstChild.focus();
+}
+function hideSheet() { $('#sheet').hidden = true; }
+function toMenu() { state.over = true; state.running = false; keys.clear(); hideSheet(); if (document.exitPointerLock) document.exitPointerLock(); gameEl.hidden = true; menuEl.hidden = false; buildMenu(); }
+function buildMenu() {
+  const grid = $('#level-grid'); grid.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    const locked = i > unlocked, done = i < unlocked || (lv.final && localStorage.getItem(DONE_KEY) === '1');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'level-card' + (lv.final ? ' final' : ''); b.disabled = locked;
+    b.innerHTML = `<div><span class="no">${lv.final ? 'Finale' : 'Level ' + (i + 1)}</span><h2>${lv.sub}</h2><p>${lv.rooms > 1 ? lv.rooms + ' doolhoven' : 'Eén enorm doolhof'} · ${lv.items} voorwerp${lv.items > 1 ? 'en' : ''} + deur</p></div>
+      <div class="level-foot"><span>${lv.C}×${lv.R} kamers</span><span class="badge ${locked ? '' : done ? 'done' : 'open'}">${locked ? '🔒 Vergrendeld' : done ? '✓ Uitgespeeld' : 'Speel nu'}</span></div>`;
+    b.onclick = () => startLevel(i); grid.appendChild(b);
+  });
+}
+
+$('#btn-menu').onclick = toMenu;
+$('#btn-full').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else (document.documentElement.requestFullscreen || (() => {})).call(document.documentElement); };
+$('#reset-progress').onclick = () => { if (confirm('Alle voortgang wissen?')) { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(DONE_KEY); unlocked = 0; buildMenu(); } };
+
+function frame(now) {
+  if (!state.running) return;
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+  update(dt); render(); drawMini();
+  hudTimer += dt; if (hudTimer > .12) { hudTimer = 0; updateDanger(); }
+  requestAnimationFrame(frame);
+}
+
+/* =====================  start  ===================== */
+(async function init() {
+  [texWall, texFloor, texCeil] = await Promise.all([
+    loadTexture('assets/wall-brick-pencil.jpg', proceduralBricks),
+    loadTexture('assets/floor-flagstone-pencil.jpg', proceduralFloor),
+    Promise.resolve(proceduralCeiling().getContext('2d').getImageData(0, 0, TEX, TEX).data)
+  ]);
+  buildSprites(); buildMenu();
+  window.__game = { state, startLevel, get maze() { return maze; }, finishRoom };
+})();
+</script>
 </body>
 </html>
