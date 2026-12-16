@@ -32,7 +32,7 @@ button:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 3px; 
   background:
     radial-gradient(ellipse at 20% 0%, rgba(255, 180, 84, .16), transparent 55%),
     linear-gradient(180deg, rgba(15, 18, 24, .82), rgba(15, 18, 24, .97)),
-    url("assets/wall-brick-pencil.jpg") center / 520px;
+    url("assets/wall-brick-ai.png") center / 520px;
 }
 .menu-inner { width: min(1080px, 100%); margin: 0 auto; }
 .top-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0 4vh; }
@@ -49,7 +49,7 @@ button:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 3px; 
   padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); text-align: left;
   backdrop-filter: blur(14px); transition: transform .18s ease, border-color .18s ease, background .18s ease;
 }
-.level-card::after { position: absolute; right: -38px; bottom: -48px; width: 160px; height: 160px; background: url("assets/floor-flagstone-pencil.jpg") center / cover; border-radius: 50%; content: ""; opacity: .11; mix-blend-mode: screen; }
+.level-card::after { position: absolute; right: -38px; bottom: -48px; width: 160px; height: 160px; background: url("assets/floor-flagstone-ai.png") center / cover; border-radius: 50%; content: ""; opacity: .11; mix-blend-mode: screen; }
 .level-card:not(:disabled):hover { transform: translateY(-3px); border-color: rgba(255, 180, 84, .55); background: rgba(34, 39, 52, .85); }
 .level-card:disabled { cursor: not-allowed; opacity: .5; }
 .level-card .no { color: var(--accent); font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
@@ -98,6 +98,9 @@ kbd { padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px;
 .btn { padding: 12px 20px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .06); font-weight: 650; }
 .btn.primary { border-color: transparent; background: var(--accent); color: #231607; }
 
+.flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s; }
+.throw { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: 22px; z-index: 3; padding: 16px 22px; border: 2px solid rgba(255, 255, 255, .4); border-radius: 50%; background: rgba(255, 93, 93, .55); font-weight: 800; touch-action: manipulation; }
+
 /* touch */
 .touch { position: absolute; bottom: 0; top: 24%; display: none; }
 .touch.left { left: 0; width: 45%; }
@@ -123,11 +126,11 @@ kbd { padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px;
     </div>
     <section class="hero">
       <h1>Ontsnap uit het huis. <em>Ze luistert mee.</em></h1>
-      <p>Een handgetekend 3D-doolhof. Zoek de sleutel en andere voorwerpen, kruip door smalle doorgangen waar de oppas niet door past en bereik de deur voordat ze je vindt.</p>
+      <p>Een handgetekend 3D-doolhof. Zoek de sleutel en andere voorwerpen, gebruik portalen, ontwijk valkuilen en bommen, kruip door smalle doorgangen waar de oppas niet door past en bereik de deur. Verzamel onderweg wapens: in het eindspel moet je de oppas verslaan.</p>
     </section>
     <section class="level-grid" id="level-grid" aria-label="Levels"></section>
     <p class="help">
-      <b>Computer:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> lopen en zijwaarts · muis om rond te kijken (ook omhoog/omlaag) · <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> draaien &nbsp;|&nbsp;
+      <b>Computer:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> lopen en zijwaarts · muis om rond te kijken (ook omhoog/omlaag) · <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> draaien · <kbd>Spatie</kbd>/<kbd>E</kbd>/klik = wapen gooien (eindspel) &nbsp;|&nbsp;
       <b>Tablet/telefoon (landschap):</b> linkervinger = bewegen, rechtervinger = rondkijken
     </p>
   </div>
@@ -136,7 +139,9 @@ kbd { padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px;
 <section id="game" class="game" hidden>
   <canvas id="view"></canvas>
   <div class="danger" id="danger"></div>
+  <div class="flash" id="flash"></div>
   <div class="crosshair"></div>
+  <button class="throw" id="btn-throw" type="button" hidden>🎯 Gooi</button>
   <div class="hud">
     <div class="hud-top">
       <span class="chip"><button id="btn-menu" type="button">← Menu</button></span>
@@ -171,7 +176,7 @@ kbd { padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px;
 const S = 2.0;            // celbreedte (m)
 const T = 0.3;            // muurdikte (30 cm)
 const P = S + T;
-const WALL_H = 1.8;       // muurhoogte
+const WALL_H = 2.3;       // muurhoogte
 const ARCH_H = 0.6;       // onderkant van kruipdoorgang
 const EYE = 0.9, EYE_CRAWL = 0.4;
 const FOV = 1.25;         // horizontaal, radialen
@@ -183,18 +188,45 @@ const FOG = [20, 22, 31];
 const SAVE_KEY = 'oppas2.unlocked';
 const DONE_KEY = 'oppas2.finale';
 
+const WEAPON_KEY = 'oppas2.weapons';
+
+// items: verplichte voorwerpen · portals: aantal paren (vanaf level 3) · traps: valkuilen/bommen (vanaf level 5)
 const LEVELS = [
-  { name: 'Level 1', sub: 'De gang',      C: 8,  R: 6,  rooms: 3, speed: 1.2,  wait: 14, items: 1, arches: 3 },
-  { name: 'Level 2', sub: 'De keuken',    C: 10, R: 7,  rooms: 3, speed: 1.4,  wait: 12, items: 1, arches: 4 },
-  { name: 'Level 3', sub: 'De woonkamer', C: 11, R: 8,  rooms: 3, speed: 1.55, wait: 11, items: 2, arches: 4 },
-  { name: 'Level 4', sub: 'De zolder',    C: 13, R: 9,  rooms: 3, speed: 1.7,  wait: 10, items: 2, arches: 5 },
-  { name: 'Level 5', sub: 'De kelder',    C: 15, R: 10, rooms: 3, speed: 1.85, wait: 9,  items: 2, arches: 6 },
-  { name: 'Eindspel', sub: 'De voordeur', C: 19, R: 12, rooms: 1, speed: 2.05, wait: 8,  items: 2, arches: 8, final: true }
+  { name: 'Level 1',  sub: 'De gang',         C: 12, R: 9,  rooms: 3, speed: 1.2,  wait: 20, items: 1, arches: 4,  portals: 0, traps: 0 },
+  { name: 'Level 2',  sub: 'De keuken',       C: 14, R: 10, rooms: 3, speed: 1.3,  wait: 19, items: 1, arches: 5,  portals: 0, traps: 0 },
+  { name: 'Level 3',  sub: 'De woonkamer',    C: 15, R: 11, rooms: 3, speed: 1.4,  wait: 18, items: 2, arches: 5,  portals: 1, traps: 0 },
+  { name: 'Level 4',  sub: 'De slaapkamer',   C: 17, R: 12, rooms: 3, speed: 1.5,  wait: 17, items: 2, arches: 6,  portals: 1, traps: 0 },
+  { name: 'Level 5',  sub: 'De zolder',       C: 18, R: 13, rooms: 3, speed: 1.6,  wait: 16, items: 3, arches: 7,  portals: 2, traps: 4 },
+  { name: 'Level 6',  sub: 'De kelder',       C: 20, R: 14, rooms: 3, speed: 1.7,  wait: 15, items: 3, arches: 8,  portals: 2, traps: 5 },
+  { name: 'Level 7',  sub: 'De bibliotheek',  C: 22, R: 15, rooms: 3, speed: 1.8,  wait: 14, items: 4, arches: 9,  portals: 2, traps: 7 },
+  { name: 'Level 8',  sub: 'De serre',        C: 24, R: 16, rooms: 3, speed: 1.9,  wait: 13, items: 4, arches: 10, portals: 3, traps: 8 },
+  { name: 'Level 9',  sub: 'De speelkamer',   C: 26, R: 17, rooms: 3, speed: 2.0,  wait: 12, items: 5, arches: 11, portals: 3, traps: 10 },
+  { name: 'Level 10', sub: 'De geheime kamer', C: 28, R: 18, rooms: 3, speed: 2.1,  wait: 12, items: 5, arches: 12, portals: 3, traps: 12 },
+  { name: 'Eindspel', sub: 'De voordeur',     C: 32, R: 20, rooms: 1, speed: 2.2,  wait: 10, items: 6, arches: 14, portals: 3, traps: 14, final: true }
 ];
 const ITEM_TYPES = [
-  { id: 'key',  label: 'Sleutel',  icon: '🗝' },
-  { id: 'fuse', label: 'Zekering', icon: '⚡' }
+  { id: 'key',     label: 'Sleutel',      icon: '🗝' },
+  { id: 'fuse',    label: 'Zekering',     icon: '⚡' },
+  { id: 'wrench',  label: 'Moersleutel',  icon: '🔧' },
+  { id: 'battery', label: 'Batterij',     icon: '🔋' },
+  { id: 'gear',    label: 'Tandwiel',     icon: '⚙️' },
+  { id: 'bulb',    label: 'Lamp',         icon: '💡' }
 ];
+// één wapen per level (1 t/m 10); je vindt het in een van de doolhoven en bewaart het voor het eindspel
+const WEAPONS = [
+  { id: 'pan', label: 'Koekenpan', icon: '🍳' }, { id: 'broom', label: 'Bezem', icon: '🧹' },
+  { id: 'book', label: 'Dik boek', icon: '📚' }, { id: 'torch', label: 'Zaklamp', icon: '🔦' },
+  { id: 'bucket', label: 'Emmer', icon: '🪣' }, { id: 'vase', label: 'Vaas', icon: '🏺' },
+  { id: 'extinguisher', label: 'Brandblusser', icon: '🧯' }, { id: 'basketball', label: 'Basketbal', icon: '🏀' },
+  { id: 'baseball', label: 'Honkbal', icon: '⚾' }, { id: 'bowling', label: 'Bowlingbal', icon: '🎳' }
+];
+// in het eindlevel liggen altijd deze wapens; zonder eerder verzamelde wapens moet dit genoeg zijn
+const FINALE_WEAPONS = [
+  { id: 'hammer', label: 'Hamer', icon: '🔨' }, { id: 'chair', label: 'Stoel', icon: '🪑' },
+  { id: 'magnet', label: 'Magneet', icon: '🧲' }, { id: 'spoon', label: 'Pollepel', icon: '🥄' }
+];
+const NANNY_HP = 4;
+const PORTAL_HUES = [195, 28, 285];
 
 const $ = (s) => document.querySelector(s);
 const menuEl = $('#menu'), gameEl = $('#game'), view = $('#view'), vctx = view.getContext('2d');
@@ -318,6 +350,26 @@ function buildSprites() {
     else { c.fillStyle = '#ff5d5d'; c.beginPath(); c.roundRect(60, 120, 40, 34, 6); c.fill(); c.stroke(); c.beginPath(); c.arc(80, 118, 13, Math.PI, 0); c.stroke(); }
   });
   sprites.doorLocked = door(false); sprites.doorOpen = door(true);
+  const emoji = (ch, size = 84) => makeSprite(128, 128, (c, w, h) => {
+    shadow(c, w, h); c.font = `${size}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ch, 64, 62);
+  });
+  ITEM_TYPES.forEach((t) => { if (!sprites[t.id]) sprites[t.id] = emoji(t.icon); });
+  [...WEAPONS, ...FINALE_WEAPONS].forEach((wp) => { sprites['w_' + wp.id] = emoji(wp.icon); });
+  sprites.bomb = emoji('💣', 76);
+  sprites.pit = makeSprite(256, 72, (c, w, h) => {
+    c.fillStyle = '#8f8670'; c.beginPath(); c.ellipse(128, 38, 120, 30, 0, 0, 7); c.fill(); ink(c, 4); c.stroke();
+    c.fillStyle = '#0c0a10'; c.beginPath(); c.ellipse(128, 40, 98, 21, 0, 0, 7); c.fill();
+    c.save(); c.beginPath(); c.ellipse(128, 38, 120, 30, 0, 0, 7); c.clip(); c.strokeStyle = 'rgba(30,26,34,.5)'; c.lineWidth = 1.5;
+    for (let i = -80; i < 280; i += 7) { c.beginPath(); c.moveTo(i, 70); c.lineTo(i + 60, 4); c.stroke(); } c.restore();
+  });
+  PORTAL_HUES.forEach((hue, i) => { sprites['portal' + i] = makeSprite(160, 256, (c, w, h) => {
+    const g = c.createRadialGradient(80, 128, 8, 80, 128, 100);
+    g.addColorStop(0, `hsla(${hue},90%,85%,.95)`); g.addColorStop(.55, `hsla(${hue},90%,55%,.75)`); g.addColorStop(1, `hsla(${hue},90%,40%,.1)`);
+    c.fillStyle = g; c.beginPath(); c.ellipse(80, 130, 62, 112, 0, 0, 7); c.fill();
+    ink(c, 6); c.beginPath(); c.ellipse(80, 130, 62, 112, 0, 0, 7); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3;
+    for (let k = 0; k < 3; k++) { c.beginPath(); for (let a = 0; a < 9; a += .2) { const rr = 6 + a * 6.5 + k * 3; c.lineTo(80 + Math.cos(a + k * 2.1) * rr * .85, 130 + Math.sin(a + k * 2.1) * rr * 1.5); } c.stroke(); }
+  }); });
 }
 
 /* =====================  maze  ===================== */
@@ -382,13 +434,21 @@ const state = {
   level: 0, room: 0, running: false, over: false, time: 0,
   px: 0, py: 0, yaw: 0, pitch: 0, eye: EYE, bob: 0, speed: 0,
   items: [], door: null, nanny: null, nannyWake: 0, danger: 0, pathDist: 99, dangerClock: 0,
+  portals: [], traps: [], portalCd: 0, trapCd: 0, stun: 0, boost: 0, ammo: 0, weaponRoom: 0,
   hint: '', hintAt: 0
 };
 let unlocked = Math.min(LEVELS.length - 1, Math.max(0, Number(localStorage.getItem(SAVE_KEY)) || 0));
 if (location.search.includes('unlock')) unlocked = LEVELS.length - 1;
 
+function loadWeapons() { try { const a = JSON.parse(localStorage.getItem(WEAPON_KEY)); return Array.isArray(a) ? a.filter((n) => Number.isInteger(n) && n >= 0 && n < WEAPONS.length) : []; } catch { return []; } }
+const doorReady = () => state.items.every((i) => i.bonus || i.got) && (!LEVELS[state.level].final || state.nanny.down);
+
 function startLevel(i) {
-  state.level = i; state.room = 0; menuEl.hidden = true; gameEl.hidden = false; startRoom();
+  state.level = i; state.room = 0; menuEl.hidden = true; gameEl.hidden = false;
+  state.ammo = LEVELS[i].final ? loadWeapons().length : 0;
+  state.weaponRoom = Math.floor(Math.random() * LEVELS[i].rooms);
+  $('#btn-throw').hidden = !LEVELS[i].final;
+  startRoom();
   resize(); if (!state.running) { state.running = true; lastT = performance.now(); requestAnimationFrame(frame); }
 }
 function startRoom() {
@@ -399,19 +459,41 @@ function startRoom() {
   const exit = [far % C, Math.floor(far / C)];
   state.door = { x: cellCenter(exit[0]), y: cellCenter(exit[1]), c: exit[0], r: exit[1] };
   const maxD = dist[far], used = new Set([0, far]);
-  const spots = []; dist.forEach((v, i) => { if (v >= maxD * .35 && !used.has(i)) spots.push(i); });
+  const manhattan = (a, b) => Math.abs(a % C - b % C) + Math.abs(Math.floor(a / C) - Math.floor(b / C));
+  const free = (minDist, spacing) => { const out = []; dist.forEach((v, i) => { if (v >= minDist && !used.has(i) && [...used].every((u) => manhattan(u, i) > spacing)) out.push(i); }); return out; };
+  const take = (minDist, spacing = 4, filter = () => true) => {
+    let c = free(minDist, spacing).filter(filter); if (!c.length) c = free(minDist, 0).filter(filter); if (!c.length) c = free(0, 0);
+    const i = pick(c); used.add(i); return i;
+  };
+  const at = (i) => ({ x: cellCenter(i % C), y: cellCenter(Math.floor(i / C)) });
   state.items = [];
   for (let n = 0; n < cfg.items; n++) {
-    const far2 = spots.filter((i) => !used.has(i) && [...used].every((u) => Math.abs((u % C) - (i % C)) + Math.abs(Math.floor(u / C) - Math.floor(i / C)) > 4));
-    const idx = pick(far2.length ? far2 : spots); used.add(idx);
-    state.items.push({ type: ITEM_TYPES[n].id, x: cellCenter(idx % C), y: cellCenter(Math.floor(idx / C)), got: false });
+    const t = ITEM_TYPES[n];
+    state.items.push({ type: t.id, sprite: t.id, label: t.label, icon: t.icon, ...at(take(maxD * .35)), got: false });
   }
+  // wapens: bonusvoorwerpen die niet nodig zijn voor de deur
+  const bonus = [];
+  if (cfg.final) FINALE_WEAPONS.forEach((wp) => bonus.push({ wp, persist: false }));
+  else if (state.room === state.weaponRoom && !loadWeapons().includes(state.level)) bonus.push({ wp: WEAPONS[state.level], persist: true });
+  bonus.forEach(({ wp, persist }) => state.items.push({ type: 'weapon', sprite: 'w_' + wp.id, label: wp.label, icon: wp.icon, ...at(take(maxD * .2, 3)), got: false, bonus: true, persist }));
+  // portalparen
+  state.portals = [];
+  for (let n = 0; n < cfg.portals; n++) {
+    const a = take(4, 3), b = take(4, 3, (i) => Math.abs(dist[i] - dist[a]) >= maxD * .3);
+    state.portals.push({ ...at(a), pair: state.portals.length + 1, hue: n }, { ...at(b), pair: state.portals.length, hue: n });
+  }
+  // valkuilen (vertragen je) en bommen (waarschuwen de oppas)
+  state.traps = [];
+  for (let n = 0; n < cfg.traps; n++) state.traps.push({ ...at(take(4, 1)), type: n % 2 ? 'bomb' : 'pit', spent: false });
+  state.portalCd = 0; state.trapCd = 0; state.stun = 0; state.boost = 0;
   const nspots = []; dist.forEach((v, i) => { if (v >= maxD * .55 && !used.has(i)) nspots.push(i); });
   const ni = pick(nspots.length ? nspots : [far]);
-  state.nanny = { x: cellCenter(ni % C), y: cellCenter(Math.floor(ni / C)), tx: null, ty: null, walk: 0 };
+  state.nanny = { x: cellCenter(ni % C), y: cellCenter(Math.floor(ni / C)), tx: null, ty: null, walk: 0, hp: NANNY_HP, stun: 0, down: false };
   state.nannyWake = cfg.wait; state.over = false; state.time = 0; state.danger = 0; state.pathDist = 99;
   hideSheet(); updateHud(); buildItemChips();
-  toast(cfg.final ? 'Eindspel — dit is je laatste kans.' : `${cfg.sub} · doolhof ${state.room + 1} van ${cfg.rooms}. Zoek: ${state.items.map((i) => ITEM_TYPES.find((t) => t.id === i.type).label.toLowerCase()).join(' en ')}.`, 4200);
+  const need = state.items.filter((i) => !i.bonus).map((i) => i.label.toLowerCase());
+  const extras = [cfg.portals ? 'portalen' : '', cfg.traps ? 'valkuilen en bommen' : ''].filter(Boolean).join(' en ');
+  toast(cfg.final ? `Eindspel — versla de oppas met wapens (${state.ammo} bij je) en zoek: ${need.join(', ')}.` : `${cfg.sub} · doolhof ${state.room + 1} van ${cfg.rooms}. Zoek: ${need.join(', ')}.${extras ? ' Pas op voor ' + extras + '!' : ''}`, 5200);
 }
 
 /* ---------- collision ---------- */
@@ -433,10 +515,17 @@ function slide(e, dx, dy, r, passArch) {
 /* =====================  input  ===================== */
 const keys = new Set();
 let mouseLook = false, touchMove = { x: 0, y: 0 }, look = { dx: 0, dy: 0 };
-addEventListener('keydown', (e) => { if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) { keys.add(e.code); e.preventDefault(); } });
+addEventListener('keydown', (e) => {
+  if (['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) { keys.add(e.code); e.preventDefault(); }
+  else if (['Space', 'KeyE', 'KeyF'].includes(e.code) && !gameEl.hidden && $('#sheet').hidden) { e.preventDefault(); if (!e.repeat) throwItem(); }
+});
 addEventListener('keyup', (e) => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
-view.addEventListener('click', () => { if (!matchMedia('(pointer: coarse)').matches && !state.over && view.requestPointerLock) view.requestPointerLock(); });
+view.addEventListener('click', () => {
+  if (mouseLook) return throwItem();
+  if (!matchMedia('(pointer: coarse)').matches && !state.over && view.requestPointerLock) view.requestPointerLock();
+});
+$('#btn-throw').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); throwItem(); });
 document.addEventListener('pointerlockchange', () => { mouseLook = document.pointerLockElement === view; $('#lock-hint').hidden = mouseLook; });
 addEventListener('mousemove', (e) => { if (mouseLook) { look.dx += e.movementX; look.dy += e.movementY; } });
 
@@ -469,8 +558,10 @@ function update(dt) {
   if (keys.has('ArrowLeft')) state.yaw -= 2.2 * dt; if (keys.has('ArrowRight')) state.yaw += 2.2 * dt;
   if (keys.has('ArrowUp')) state.pitch = Math.min(.42, state.pitch + 1.4 * dt); if (keys.has('ArrowDown')) state.pitch = Math.max(-.42, state.pitch - 1.4 * dt);
 
+  state.stun = Math.max(0, state.stun - dt); state.boost = Math.max(0, state.boost - dt); state.portalCd = Math.max(0, state.portalCd - dt); state.trapCd = Math.max(0, state.trapCd - dt);
   let f = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0) - touchMove.y;
   let s = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + touchMove.x;
+  if (state.stun > 0) { f = 0; s = 0; }
   const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
   const crawling = archAt(state.px, state.py);
   const speed = crawling ? CRAWL_SPEED : PLAYER_SPEED;
@@ -484,23 +575,64 @@ function update(dt) {
   state.eye += ((archAt(state.px, state.py) ? EYE_CRAWL : EYE) - state.eye) * Math.min(1, dt * 9);
 
   for (const it of state.items) if (!it.got && Math.hypot(it.x - state.px, it.y - state.py) < .8) {
-    it.got = true; const t = ITEM_TYPES.find((x) => x.id === it.type); toast(`${t.label} gevonden!`, 2200); buildItemChips(); beep(660, .12, .12); setTimeout(() => beep(880, .14, .12), 110);
+    it.got = true; beep(660, .12, .12); setTimeout(() => beep(880, .14, .12), 110);
+    if (it.bonus) {
+      if (it.persist) { const owned = loadWeapons(); owned.push(state.level); localStorage.setItem(WEAPON_KEY, JSON.stringify(owned)); }
+      else state.ammo++;
+      toast(`${it.label} gevonden! ${it.persist ? 'Bewaard voor het eindspel.' : 'Klaar om te gooien.'}`, 2400);
+    } else toast(`${it.label} gevonden!`, 2200);
+    buildItemChips();
+  }
+  if (state.portalCd <= 0) for (const p of state.portals) if (Math.hypot(p.x - state.px, p.y - state.py) < .6) {
+    const to = state.portals[p.pair]; state.px = to.x; state.py = to.y; state.portalCd = 1.6; flash(`hsl(${PORTAL_HUES[p.hue]},90%,70%)`); beep(300, .35, .16); toast('Portaal!', 1200); break;
+  }
+  if (state.trapCd <= 0) for (const t of state.traps) if (!t.spent && Math.hypot(t.x - state.px, t.y - state.py) < .55) {
+    state.trapCd = 3;
+    if (t.type === 'pit') { state.stun = 2.4; flash('#000'); beep(90, .5, .25); toast('Een valkuil! Je klimt eruit…', 2400); }
+    else { t.spent = true; state.stun = 1.2; state.boost = 8; state.nannyWake = 0; flash('#fff3c0'); beep(60, .6, .35); toast('BOEM! Een bom — de oppas heeft je gehoord!', 2800); }
+    break;
   }
   const d = state.door;
   if (Math.hypot(d.x - state.px, d.y - state.py) < .9) {
-    if (state.items.every((i) => i.got)) return finishRoom();
-    if (performance.now() - state.hintAt > 2500) { state.hintAt = performance.now(); toast('De deur zit op slot. Zoek eerst alle voorwerpen.', 2400); }
+    if (doorReady()) return finishRoom();
+    if (performance.now() - state.hintAt > 2500) {
+      state.hintAt = performance.now();
+      toast(state.items.every((i) => i.bonus || i.got) ? 'De deur zit nog vast. Versla eerst de oppas!' : 'De deur zit op slot. Zoek eerst alle voorwerpen.', 2400);
+    }
   }
   updateNanny(dt);
 }
+function flash(color) { const el = $('#flash'); el.style.transition = 'none'; el.style.background = color; el.style.opacity = .8; requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = 'opacity .7s'; el.style.opacity = 0; })); }
+function lineClear(x0, y0, x1, y1) {
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / .25);
+  for (let i = 1; i < n; i++) if (solidAt(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
+  return true;
+}
+function throwItem() {
+  const n = state.nanny;
+  if (state.over || gameEl.hidden || !LEVELS[state.level].final || n.down) return;
+  if (state.ammo <= 0) return toast('Je hebt niets meer om te gooien!', 1800);
+  state.ammo--;
+  const dx = n.x - state.px, dy = n.y - state.py, d = Math.hypot(dx, dy);
+  const diff = Math.atan2(Math.sin(Math.atan2(dy, dx) - state.yaw), Math.cos(Math.atan2(dy, dx) - state.yaw));
+  const hit = d < 8 && Math.abs(diff) < Math.atan2(.55, Math.max(d, .3)) && lineClear(state.px, state.py, n.x, n.y);
+  beep(hit ? 220 : 400, .15, .2);
+  if (hit) {
+    n.hp--; n.stun = 3.5;
+    if (n.hp <= 0) { n.down = true; toast('De oppas is verslagen! Naar de deur!', 3000); } else toast(`Raak! Nog ${n.hp} ${n.hp === 1 ? 'treffer' : 'treffers'}.`, 1800);
+  } else toast('Mis! Mik op de oppas.', 1400);
+  buildItemChips();
+}
 function updateNanny(dt) {
   const n = state.nanny, cfg = LEVELS[state.level];
+  if (n.down) { state.pathDist = 99; return; }
   state.nannyWake = Math.max(0, state.nannyWake - dt);
   const pc = Math.min(maze.C - 1, Math.max(0, Math.floor(state.px / P))), pr = Math.min(maze.R - 1, Math.max(0, Math.floor(state.py / P)));
   const dm = bfs(pc, pr);
   const nc = Math.min(maze.C - 1, Math.max(0, Math.floor(n.x / P))), nr = Math.min(maze.R - 1, Math.max(0, Math.floor(n.y / P)));
   state.pathDist = dm[nr * maze.C + nc] < 0 ? 99 : dm[nr * maze.C + nc];
   if (state.nannyWake > 0) return;
+  if (n.stun > 0) { n.stun -= dt; return; }
   const atTarget = n.tx === null || Math.hypot(n.tx - n.x, n.ty - n.y) < .06;
   if (atTarget) {
     if (nc === pc && nr === pr) { n.tx = state.px; n.ty = state.py; }
@@ -511,7 +643,7 @@ function updateNanny(dt) {
     }
   } else if (nc === pc && nr === pr) { n.tx = state.px; n.ty = state.py; }
   if (n.tx !== null) {
-    const ddx = n.tx - n.x, ddy = n.ty - n.y, dl = Math.hypot(ddx, ddy) || 1, step = Math.min(dl, cfg.speed * dt);
+    const ddx = n.tx - n.x, ddy = n.ty - n.y, dl = Math.hypot(ddx, ddy) || 1, step = Math.min(dl, cfg.speed * (state.boost > 0 ? 1.4 : 1) * dt);
     slide(n, ddx / dl * step, ddy / dl * step, .2, false); n.walk += step * 5;
   }
   if (Math.hypot(n.x - state.px, n.y - state.py) < .85) catchPlayer();
@@ -616,9 +748,11 @@ function render() {
 
   // sprites
   const list = [];
-  const door = state.door; list.push({ x: door.x, y: door.y, img: state.items.every((i) => i.got) ? sprites.doorOpen : sprites.doorLocked, h: 1.55, z: 0 });
-  for (const it of state.items) if (!it.got) list.push({ x: it.x, y: it.y, img: sprites[it.type], h: .55, z: .28 + Math.sin(state.time * 2.4 + it.x) * .06 });
-  const n = state.nanny; list.push({ x: n.x, y: n.y, img: sprites.nanny, h: 1.65, z: Math.abs(Math.sin(n.walk)) * .05, sway: Math.sin(n.walk) * .04 });
+  const door = state.door; list.push({ x: door.x, y: door.y, img: doorReady() ? sprites.doorOpen : sprites.doorLocked, h: 1.7, z: 0 });
+  for (const it of state.items) if (!it.got) list.push({ x: it.x, y: it.y, img: sprites[it.sprite], h: .55, z: .28 + Math.sin(state.time * 2.4 + it.x) * .06 });
+  for (const p of state.portals) list.push({ x: p.x, y: p.y, img: sprites['portal' + p.hue], h: 1.7 + Math.sin(state.time * 3 + p.x) * .04, z: 0 });
+  for (const t of state.traps) if (!t.spent) list.push({ x: t.x, y: t.y, img: sprites[t.type], h: t.type === 'pit' ? .3 : .45, z: 0 });
+  const n = state.nanny; if (!n.down) list.push({ x: n.x, y: n.y, img: sprites.nanny, h: 1.8, z: Math.abs(Math.sin(n.walk)) * .05, sway: Math.sin(n.walk) * .04 });
   const invDet = 1 / (plX * dirY - dirX * plY);
   list.forEach((s) => { const rx = s.x - px, ry = s.y - py; s.tx = invDet * (dirY * rx - dirX * ry); s.ty = invDet * (-plY * rx + plX * ry); });
   list.sort((a, b) => b.ty - a.ty);
@@ -649,8 +783,9 @@ function drawMini() {
   }
   const X = (v) => ox + (v / P) * 2 * cs, Y = (v) => oy + (v / P) * 2 * cs;
   mctx.fillStyle = '#7ee2a8'; mctx.beginPath(); mctx.arc(X(state.door.x), Y(state.door.y), cs * .9, 0, 7); mctx.fill();
-  mctx.fillStyle = '#ffc14a'; for (const it of state.items) if (!it.got) { mctx.beginPath(); mctx.arc(X(it.x), Y(it.y), cs * .6, 0, 7); mctx.fill(); }
-  mctx.fillStyle = '#ff5d5d'; mctx.beginPath(); mctx.arc(X(state.nanny.x), Y(state.nanny.y), cs * 1, 0, 7); mctx.fill();
+  mctx.fillStyle = '#ffc14a'; for (const it of state.items) if (!it.got && !it.bonus) { mctx.beginPath(); mctx.arc(X(it.x), Y(it.y), cs * .6, 0, 7); mctx.fill(); }
+  for (const p of state.portals) { mctx.strokeStyle = `hsl(${PORTAL_HUES[p.hue]},90%,65%)`; mctx.lineWidth = Math.max(1.5, cs * .45); mctx.beginPath(); mctx.arc(X(p.x), Y(p.y), cs * .9, 0, 7); mctx.stroke(); }
+  if (!state.nanny.down) { mctx.fillStyle = '#ff5d5d'; mctx.beginPath(); mctx.arc(X(state.nanny.x), Y(state.nanny.y), cs * 1, 0, 7); mctx.fill(); }
   mctx.save(); mctx.translate(X(state.px), Y(state.py)); mctx.rotate(state.yaw); mctx.fillStyle = '#7cc4ff';
   mctx.beginPath(); mctx.moveTo(cs * 1.4, 0); mctx.lineTo(-cs, cs); mctx.lineTo(-cs, -cs); mctx.closePath(); mctx.fill(); mctx.restore();
 }
@@ -659,14 +794,18 @@ function drawMini() {
 let toastTimer = 0;
 function toast(msg, ms = 2500) { const t = $('#toast'); t.textContent = msg; t.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.opacity = 0; }, ms); }
 function buildItemChips() {
-  $('#chip-items').innerHTML = state.items.map((i) => { const t = ITEM_TYPES.find((x) => x.id === i.type); return `<span class="chip item${i.got ? ' have' : ''}">${t.icon} ${t.label}${i.got ? ' ✓' : ''}</span>`; }).join('');
+  const cfg = LEVELS[state.level];
+  let html = state.items.filter((i) => !i.bonus).map((i) => `<span class="chip item${i.got ? ' have' : ''}">${i.icon} ${i.label}${i.got ? ' ✓' : ''}</span>`).join('');
+  if (cfg.final) html += `<span class="chip item${state.ammo ? ' have' : ''}">🎯 Wapens: ${state.ammo}</span><span class="chip">${state.nanny.down ? 'Oppas verslagen ✓' : 'Oppas ' + '❤'.repeat(state.nanny.hp) + '🖤'.repeat(NANNY_HP - state.nanny.hp)}</span>`;
+  $('#chip-items').innerHTML = html;
 }
 function updateHud() {
   const cfg = LEVELS[state.level]; $('#chip-room').textContent = cfg.final ? 'Eindspel' : `${cfg.name} · doolhof ${state.room + 1}/${cfg.rooms}`;
 }
 function updateDanger() {
   const chip = $('#chip-nanny'), txt = $('#nanny-text'), dg = $('#danger'); let cls = '', msg = '', ring = '';
-  if (state.nannyWake > 0) { msg = `Oppas wakker over ${Math.ceil(state.nannyWake)}s`; cls = 'warn'; }
+  if (state.nanny.down) { msg = 'Oppas verslagen'; }
+  else if (state.nannyWake > 0) { msg = `Oppas wakker over ${Math.ceil(state.nannyWake)}s`; cls = 'warn'; }
   else if (state.pathDist <= 2) { msg = 'Ze is vlakbij!'; cls = 'alert'; ring = 'close'; }
   else if (state.pathDist <= 5) { msg = 'Voetstappen in de buurt…'; cls = 'warn'; ring = 'near'; }
   else { msg = 'Oppas zoekt je'; }
@@ -686,7 +825,7 @@ function buildMenu() {
   LEVELS.forEach((lv, i) => {
     const locked = i > unlocked, done = i < unlocked || (lv.final && localStorage.getItem(DONE_KEY) === '1');
     const b = document.createElement('button'); b.type = 'button'; b.className = 'level-card' + (lv.final ? ' final' : ''); b.disabled = locked;
-    b.innerHTML = `<div><span class="no">${lv.final ? 'Finale' : 'Level ' + (i + 1)}</span><h2>${lv.sub}</h2><p>${lv.rooms > 1 ? lv.rooms + ' doolhoven' : 'Eén enorm doolhof'} · ${lv.items} voorwerp${lv.items > 1 ? 'en' : ''} + deur</p></div>
+    b.innerHTML = `<div><span class="no">${lv.final ? 'Finale' : 'Level ' + (i + 1)}</span><h2>${lv.sub}</h2><p>${lv.rooms > 1 ? lv.rooms + ' doolhoven' : 'Eén enorm doolhof'} · ${lv.items} voorwerp${lv.items > 1 ? 'en' : ''} + deur${lv.portals ? ' · portalen' : ''}${lv.traps ? ' · valkuilen' : ''}${lv.final ? ' · baasgevecht' : ''}</p></div>
       <div class="level-foot"><span>${lv.C}×${lv.R} kamers</span><span class="badge ${locked ? '' : done ? 'done' : 'open'}">${locked ? '🔒 Vergrendeld' : done ? '✓ Uitgespeeld' : 'Speel nu'}</span></div>`;
     b.onclick = () => startLevel(i); grid.appendChild(b);
   });
@@ -694,7 +833,7 @@ function buildMenu() {
 
 $('#btn-menu').onclick = toMenu;
 $('#btn-full').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else (document.documentElement.requestFullscreen || (() => {})).call(document.documentElement); };
-$('#reset-progress').onclick = () => { if (confirm('Alle voortgang wissen?')) { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(DONE_KEY); unlocked = 0; buildMenu(); } };
+$('#reset-progress').onclick = () => { if (confirm('Alle voortgang wissen?')) { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(DONE_KEY); localStorage.removeItem(WEAPON_KEY); unlocked = 0; buildMenu(); } };
 
 function frame(now) {
   if (!state.running) return;
@@ -707,9 +846,9 @@ function frame(now) {
 /* =====================  start  ===================== */
 (async function init() {
   [texWall, texFloor, texCeil] = await Promise.all([
-    loadTexture('assets/wall-brick-pencil.jpg', proceduralBricks),
-    loadTexture('assets/floor-flagstone-pencil.jpg', proceduralFloor),
-    Promise.resolve(proceduralCeiling().getContext('2d').getImageData(0, 0, TEX, TEX).data)
+    loadTexture('assets/wall-brick-ai.png', proceduralBricks),
+    loadTexture('assets/floor-flagstone-ai.png', proceduralFloor),
+    loadTexture('assets/ceiling-beams-ai.png', proceduralCeiling)
   ]);
   buildSprites(); buildMenu();
   window.__game = { state, startLevel, get maze() { return maze; }, finishRoom };
