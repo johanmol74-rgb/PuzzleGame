@@ -39,6 +39,8 @@ button:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 3px; 
 .logo { display: flex; align-items: center; gap: 11px; font-weight: 700; letter-spacing: -.02em; }
 .logo i { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 11px; background: var(--accent); color: #231607; font-style: normal; font-size: 20px; transform: rotate(-6deg); }
 .ghost { padding: 8px 13px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .04); color: var(--muted); font-size: .78rem; }
+.top-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.ghost[aria-pressed="true"] { border-color: rgba(255, 180, 84, .55); color: var(--accent); }
 .ghost:hover { color: var(--text); background: rgba(255, 255, 255, .08); }
 .hero h1 { max-width: 760px; margin: 0 0 14px; font-size: clamp(2.5rem, 7vw, 5.2rem); line-height: .96; letter-spacing: -.06em; }
 .hero h1 em { color: var(--accent); font-family: Georgia, serif; font-weight: 400; }
@@ -122,7 +124,10 @@ kbd { padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px;
   <div class="menu-inner">
     <div class="top-row">
       <div class="logo"><i>✳</i> Oppas in huis</div>
-      <button class="ghost" id="reset-progress" type="button">Voortgang wissen</button>
+      <div class="top-actions">
+        <button class="ghost" id="menu-full" type="button" aria-pressed="false">⛶ Volledig scherm</button>
+        <button class="ghost" id="reset-progress" type="button">Voortgang wissen</button>
+      </div>
     </div>
     <section class="hero">
       <h1>Ontsnap uit het huis. <em>Ze luistert mee.</em></h1>
@@ -832,7 +837,10 @@ function buildMenu() {
 }
 
 $('#btn-menu').onclick = toMenu;
-$('#btn-full').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else (document.documentElement.requestFullscreen || (() => {})).call(document.documentElement); };
+function toggleFullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else (document.documentElement.requestFullscreen || (() => {})).call(document.documentElement); }
+$('#btn-full').onclick = toggleFullscreen;
+$('#menu-full').onclick = toggleFullscreen;
+document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement, b = $('#menu-full'); b.setAttribute('aria-pressed', on); b.textContent = on ? '⛶ Volledig scherm: aan' : '⛶ Volledig scherm'; });
 $('#reset-progress').onclick = () => { if (confirm('Alle voortgang wissen?')) { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(DONE_KEY); localStorage.removeItem(WEAPON_KEY); unlocked = 0; buildMenu(); } };
 
 function frame(now) {
