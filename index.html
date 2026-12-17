@@ -157,7 +157,7 @@ kbd { padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px;
     </div>
     <div class="minimap">
       <canvas id="mini" width="380" height="260" aria-label="Minimap"></canvas>
-      <div class="legend"><span><i style="background:#ff5d5d"></i>Oppas</span><span><i style="background:#7cc4ff"></i>Jij</span><span><i style="background:#7ee2a8"></i>Deur</span></div>
+      <div class="legend"><span id="legend-nanny"><i style="background:#ff5d5d"></i>Oppas</span><span><i style="background:#7cc4ff"></i>Jij</span><span><i style="background:#7ee2a8"></i>Deur</span></div>
     </div>
     <div class="toast" id="toast" style="opacity:0"></div>
     <div class="lock-hint" id="lock-hint">Klik om rond te kijken met de muis</div>
@@ -231,7 +231,7 @@ const FINALE_WEAPONS = [
   { id: 'magnet', label: 'Magneet', icon: '🧲' }, { id: 'spoon', label: 'Pollepel', icon: '🥄' }
 ];
 const NANNY_HP = 4;
-const PORTAL_HALF = .55, PORTAL_H = 2.0;
+const PORTAL_HALF = .55, PORTAL_H = 2.0, NANNY_HIDDEN_FROM = 3; // level-index vanaf waar de oppas van de minimap verdwijnt (level 4)
 const PORTAL_HUES = [195, 28, 285];
 
 const $ = (s) => document.querySelector(s);
@@ -479,6 +479,7 @@ function startLevel(i) {
 }
 function startRoom() {
   const cfg = LEVELS[state.level];
+  $('#legend-nanny').style.display = state.level >= NANNY_HIDDEN_FROM ? 'none' : '';
   const { dist, far } = buildMaze(cfg);
   const C = maze.C;
   state.px = cellCenter(0); state.py = cellCenter(0); state.yaw = Math.PI / 4 * (Math.random() < .5 ? 0 : 1); state.pitch = 0; state.eye = EYE;
@@ -840,7 +841,7 @@ function drawMini() {
   mctx.fillStyle = '#7ee2a8'; mctx.beginPath(); mctx.arc(X(state.door.x), Y(state.door.y), cs * .9, 0, 7); mctx.fill();
   mctx.fillStyle = '#ffc14a'; for (const it of state.items) if (!it.got && !it.bonus) { mctx.beginPath(); mctx.arc(X(it.x), Y(it.y), cs * .6, 0, 7); mctx.fill(); }
   for (const p of state.portals) { mctx.strokeStyle = `hsl(${PORTAL_HUES[p.hue]},90%,65%)`; mctx.lineWidth = Math.max(1.5, cs * .45); mctx.beginPath(); mctx.arc(X(p.x), Y(p.y), cs * .9, 0, 7); mctx.stroke(); }
-  if (!state.nanny.down) { mctx.fillStyle = '#ff5d5d'; mctx.beginPath(); mctx.arc(X(state.nanny.x), Y(state.nanny.y), cs * 1, 0, 7); mctx.fill(); }
+  if (!state.nanny.down && state.level < NANNY_HIDDEN_FROM) { mctx.fillStyle = '#ff5d5d'; mctx.beginPath(); mctx.arc(X(state.nanny.x), Y(state.nanny.y), cs * 1, 0, 7); mctx.fill(); }
   mctx.save(); mctx.translate(X(state.px), Y(state.py)); mctx.rotate(state.yaw); mctx.fillStyle = '#7cc4ff';
   mctx.beginPath(); mctx.moveTo(cs * 1.4, 0); mctx.lineTo(-cs, cs); mctx.lineTo(-cs, -cs); mctx.closePath(); mctx.fill(); mctx.restore();
 }
