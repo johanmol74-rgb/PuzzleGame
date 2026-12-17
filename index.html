@@ -313,7 +313,8 @@ function hatchShape(c, r, x, y, w, h, color) {
   c.save(); c.clip(); c.strokeStyle = color; c.lineWidth = 1.5;
   for (let i = -h; i < w; i += 6) { c.beginPath(); c.moveTo(x + i, y + h); c.lineTo(x + i + h, y); c.stroke(); } c.restore();
 }
-const sprites = {}, portalTex = [];
+const sprites = {}, portalTex = []; let trapTex = null;
+const TRAP_HALF = .5;
 function buildSprites() {
   sprites.key = makeSprite(128, 128, (c, w, h) => {
     shadow(c, w, h); c.translate(64, 64); c.rotate(-.6);
@@ -361,18 +362,20 @@ function buildSprites() {
   });
   ITEM_TYPES.forEach((t) => { if (!sprites[t.id]) sprites[t.id] = emoji(t.icon); });
   [...WEAPONS, ...FINALE_WEAPONS].forEach((wp) => { sprites['w_' + wp.id] = emoji(wp.icon); });
-  sprites.trapdoor = makeSprite(256, 96, (c, w, h) => {
-    c.fillStyle = '#050407'; c.beginPath(); c.moveTo(30, 12); c.lineTo(226, 12); c.lineTo(252, 88); c.lineTo(4, 88); c.closePath(); c.fill();
-    for (let i = 0; i < 5; i++) {
-      const x0 = 32 + i * 38.4, bx0 = 6 + i * 49.6;
-      c.fillStyle = i % 2 ? '#4a3a2a' : '#56432f'; ink(c, 3);
-      c.beginPath(); c.moveTo(x0 + 2, 16); c.lineTo(x0 + 36, 16); c.lineTo(bx0 + 47, 84); c.lineTo(bx0 + 2, 84); c.closePath(); c.fill();
-      hatchShape(c, null, bx0, 16, 50, 68, 'rgba(0,0,0,.32)'); c.stroke();
-    }
-    ink(c, 5); c.strokeStyle = '#25232a';
-    c.beginPath(); c.moveTo(28, 34); c.lineTo(228, 34); c.moveTo(16, 64); c.lineTo(240, 64); c.stroke();
-    c.fillStyle = '#8d8a92'; c.beginPath(); c.arc(128, 49, 7, 0, 7); c.fill(); ink(c, 3); c.stroke();
-  });
+  // luik ligt plat op de vloer: bovenaanzicht, in de vloerrender geprojecteerd
+  trapTex = (() => {
+    const cv = makeSprite(128, 128, (c) => {
+      c.fillStyle = '#050407'; c.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 5; i++) {
+        const y0 = 6 + i * 23;
+        c.fillStyle = i % 2 ? '#4a3a2a' : '#56432f'; ink(c, 3);
+        c.fillRect(6, y0, 116, 21); hatchShape(c, null, 6, y0, 116, 21, 'rgba(0,0,0,.32)'); c.strokeRect(6, y0, 116, 21);
+      }
+      ink(c, 5); c.strokeStyle = '#25232a'; c.beginPath(); c.moveTo(34, 6); c.lineTo(34, 122); c.moveTo(94, 6); c.lineTo(94, 122); c.stroke();
+      c.fillStyle = '#8d8a92'; c.beginPath(); c.arc(64, 64, 8, 0, 7); c.fill(); ink(c, 3); c.stroke();
+    });
+    return cv.getContext('2d').getImageData(0, 0, 128, 128).data;
+  })();
   const mine = (on) => makeSprite(128, 64, (c, w, h) => {
     c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(64, 46, 58, 16, 0, 0, 7); c.fill();
     c.fillStyle = '#34363d'; ink(c, 4); c.beginPath(); c.ellipse(64, 38, 52, 18, 0, 0, 7); c.fill(); c.stroke();
@@ -743,6 +746,7 @@ function render() {
   const proj = (W / 2) / pl, horizon = H / 2 + state.pitch * H + Math.sin(state.bob) * (state.speed > .1 ? 3 : 0) * (H / 400) + (state.shake > 0 ? (Math.random() - .5) * state.shake * 24 * (H / 400) : 0);
   const eye = state.eye, px = state.px, py = state.py;
 
+  const hatches = state.traps.filter((t) => t.type === 'trapdoor' && !t.spent);
   // vloer en plafond
   for (let y = 0; y < H; y++) {
     const floor = y > horizon, off = Math.abs(y - horizon) + .0001;
@@ -750,10 +754,15 @@ function render() {
     const k = Math.max(0, Math.min(1, 1.12 - d / 15)), fk = 1 - k;
     let wx = px + (dirX - plX) * d, wy = py + (dirY - plY) * d; const sx = 2 * plX * d / W, sy = 2 * plY * d / W;
     let o = y * W * 4;
-    const tone = floor ? 1.04 : .8;
+    const tone = floor ? 1.04 : .8, nh = floor ? hatches.length : 0;
     for (let x = 0; x < W; x++, wx += sx, wy += sy, o += 4) {
       const u = ((wx * .5) % 1 + 1) % 1, v = ((wy * .5) % 1 + 1) % 1, ti = (((v * TEX) | 0) * TEX + ((u * TEX) | 0)) * 4;
-      data[o] = tex[ti] * k * tone + FOG[0] * fk; data[o + 1] = tex[ti + 1] * k * tone + FOG[1] * fk; data[o + 2] = tex[ti + 2] * k * tone + FOG[2] * fk;
+      let r = tex[ti], g = tex[ti + 1], b = tex[ti + 2];
+      for (let q = 0; q < nh; q++) {
+        const h = hatches[q], du = (wx - h.x) / (2 * TRAP_HALF) + .5, dv = (wy - h.y) / (2 * TRAP_HALF) + .5;
+        if (du >= 0 && du < 1 && dv >= 0 && dv < 1) { const hi = (((dv * 128) | 0) * 128 + ((du * 128) | 0)) * 4; r = trapTex[hi]; g = trapTex[hi + 1]; b = trapTex[hi + 2]; break; }
+      }
+      data[o] = r * k * tone + FOG[0] * fk; data[o + 1] = g * k * tone + FOG[1] * fk; data[o + 2] = b * k * tone + FOG[2] * fk;
     }
   }
 
@@ -797,7 +806,7 @@ function render() {
   const list = [];
   const door = state.door; list.push({ x: door.x, y: door.y, img: doorReady() ? sprites.doorOpen : sprites.doorLocked, h: 1.7, z: 0 });
   for (const it of state.items) if (!it.got) list.push({ x: it.x, y: it.y, img: sprites[it.sprite], h: .55, z: .28 + Math.sin(state.time * 2.4 + it.x) * .06 });
-  for (const t of state.traps) if (!t.spent) list.push({ x: t.x, y: t.y, img: t.type === 'mine' ? (Math.floor(state.time * 2) % 2 ? sprites.mineOn : sprites.mineOff) : sprites.trapdoor, h: t.type === 'mine' ? .3 : .45, z: 0 });
+  for (const t of state.traps) if (!t.spent && t.type === 'mine') list.push({ x: t.x, y: t.y, img: Math.floor(state.time * 2) % 2 ? sprites.mineOn : sprites.mineOff, h: .3, z: 0 });
   const n = state.nanny; if (!n.down) list.push({ x: n.x, y: n.y, img: sprites.nanny, h: 1.8, z: Math.abs(Math.sin(n.walk)) * .05, sway: Math.sin(n.walk) * .04 });
   const invDet = 1 / (plX * dirY - dirX * plY);
   list.forEach((s) => { const rx = s.x - px, ry = s.y - py; s.tx = invDet * (dirY * rx - dirX * ry); s.ty = invDet * (-plY * rx + plX * ry); });
