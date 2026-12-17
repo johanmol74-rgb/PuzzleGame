@@ -131,7 +131,7 @@ kbd { padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px;
     </div>
     <section class="hero">
       <h1>Ontsnap uit het huis. <em>Ze luistert mee.</em></h1>
-      <p>Een handgetekend 3D-doolhof. Zoek de sleutel en andere voorwerpen, gebruik portalen, ontwijk valkuilen en bommen, kruip door smalle doorgangen waar de oppas niet door past en bereik de deur. Verzamel onderweg wapens: in het eindspel moet je de oppas verslaan.</p>
+      <p>Een handgetekend 3D-doolhof. Zoek de sleutel en andere voorwerpen, gebruik de portalen in de muren, ontwijk valluiken en mijnen, kruip door smalle doorgangen waar de oppas niet door past en bereik de deur. Verzamel onderweg wapens: in het eindspel moet je de oppas verslaan.</p>
     </section>
     <section class="level-grid" id="level-grid" aria-label="Levels"></section>
     <p class="help">
@@ -195,7 +195,7 @@ const DONE_KEY = 'oppas2.finale';
 
 const WEAPON_KEY = 'oppas2.weapons';
 
-// items: verplichte voorwerpen · portals: aantal paren (vanaf level 3) · traps: valkuilen/bommen (vanaf level 5)
+// items: verplichte voorwerpen · portals: aantal paren (vanaf level 3) · traps: valluiken/mijnen (vanaf level 5)
 const LEVELS = [
   { name: 'Level 1',  sub: 'De gang',         C: 12, R: 9,  rooms: 3, speed: 1.2,  wait: 20, items: 1, arches: 4,  portals: 0, traps: 0 },
   { name: 'Level 2',  sub: 'De keuken',       C: 14, R: 10, rooms: 3, speed: 1.3,  wait: 19, items: 1, arches: 5,  portals: 0, traps: 0 },
@@ -231,6 +231,7 @@ const FINALE_WEAPONS = [
   { id: 'magnet', label: 'Magneet', icon: '🧲' }, { id: 'spoon', label: 'Pollepel', icon: '🥄' }
 ];
 const NANNY_HP = 4;
+const PORTAL_HALF = .55, PORTAL_H = 2.0;
 const PORTAL_HUES = [195, 28, 285];
 
 const $ = (s) => document.querySelector(s);
@@ -312,7 +313,7 @@ function hatchShape(c, r, x, y, w, h, color) {
   c.save(); c.clip(); c.strokeStyle = color; c.lineWidth = 1.5;
   for (let i = -h; i < w; i += 6) { c.beginPath(); c.moveTo(x + i, y + h); c.lineTo(x + i + h, y); c.stroke(); } c.restore();
 }
-const sprites = {};
+const sprites = {}, portalTex = [];
 function buildSprites() {
   sprites.key = makeSprite(128, 128, (c, w, h) => {
     shadow(c, w, h); c.translate(64, 64); c.rotate(-.6);
@@ -360,23 +361,40 @@ function buildSprites() {
   });
   ITEM_TYPES.forEach((t) => { if (!sprites[t.id]) sprites[t.id] = emoji(t.icon); });
   [...WEAPONS, ...FINALE_WEAPONS].forEach((wp) => { sprites['w_' + wp.id] = emoji(wp.icon); });
-  sprites.bomb = emoji('💣', 76);
-  sprites.pit = makeSprite(256, 72, (c, w, h) => {
-    c.fillStyle = '#8f8670'; c.beginPath(); c.ellipse(128, 38, 120, 30, 0, 0, 7); c.fill(); ink(c, 4); c.stroke();
-    c.fillStyle = '#0c0a10'; c.beginPath(); c.ellipse(128, 40, 98, 21, 0, 0, 7); c.fill();
-    c.save(); c.beginPath(); c.ellipse(128, 38, 120, 30, 0, 0, 7); c.clip(); c.strokeStyle = 'rgba(30,26,34,.5)'; c.lineWidth = 1.5;
-    for (let i = -80; i < 280; i += 7) { c.beginPath(); c.moveTo(i, 70); c.lineTo(i + 60, 4); c.stroke(); } c.restore();
+  sprites.trapdoor = makeSprite(256, 96, (c, w, h) => {
+    c.fillStyle = '#050407'; c.beginPath(); c.moveTo(30, 12); c.lineTo(226, 12); c.lineTo(252, 88); c.lineTo(4, 88); c.closePath(); c.fill();
+    for (let i = 0; i < 5; i++) {
+      const x0 = 32 + i * 38.4, bx0 = 6 + i * 49.6;
+      c.fillStyle = i % 2 ? '#4a3a2a' : '#56432f'; ink(c, 3);
+      c.beginPath(); c.moveTo(x0 + 2, 16); c.lineTo(x0 + 36, 16); c.lineTo(bx0 + 47, 84); c.lineTo(bx0 + 2, 84); c.closePath(); c.fill();
+      hatchShape(c, null, bx0, 16, 50, 68, 'rgba(0,0,0,.32)'); c.stroke();
+    }
+    ink(c, 5); c.strokeStyle = '#25232a';
+    c.beginPath(); c.moveTo(28, 34); c.lineTo(228, 34); c.moveTo(16, 64); c.lineTo(240, 64); c.stroke();
+    c.fillStyle = '#8d8a92'; c.beginPath(); c.arc(128, 49, 7, 0, 7); c.fill(); ink(c, 3); c.stroke();
   });
-  PORTAL_HUES.forEach((hue, i) => { sprites['portal' + i] = makeSprite(160, 256, (c, w, h) => {
-    const g = c.createRadialGradient(80, 128, 8, 80, 128, 100);
-    g.addColorStop(0, `hsla(${hue},90%,85%,.95)`); g.addColorStop(.55, `hsla(${hue},90%,55%,.75)`); g.addColorStop(1, `hsla(${hue},90%,40%,.1)`);
-    c.fillStyle = g; c.beginPath(); c.ellipse(80, 130, 62, 112, 0, 0, 7); c.fill();
-    ink(c, 6); c.beginPath(); c.ellipse(80, 130, 62, 112, 0, 0, 7); c.stroke();
-    c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3;
-    for (let k = 0; k < 3; k++) { c.beginPath(); for (let a = 0; a < 9; a += .2) { const rr = 6 + a * 6.5 + k * 3; c.lineTo(80 + Math.cos(a + k * 2.1) * rr * .85, 130 + Math.sin(a + k * 2.1) * rr * 1.5); } c.stroke(); }
-  }); });
+  const mine = (on) => makeSprite(128, 64, (c, w, h) => {
+    c.fillStyle = 'rgba(0,0,0,.4)'; c.beginPath(); c.ellipse(64, 46, 58, 16, 0, 0, 7); c.fill();
+    c.fillStyle = '#34363d'; ink(c, 4); c.beginPath(); c.ellipse(64, 38, 52, 18, 0, 0, 7); c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(64, 38, 52, 18, 0, 0, 7); hatchShape(c, null, 12, 20, 104, 36, 'rgba(0,0,0,.35)');
+    c.fillStyle = '#4b4e57'; c.beginPath(); c.ellipse(64, 31, 40, 13, 0, 0, 7); c.fill(); c.stroke();
+    ink(c, 3); [-26, 26].forEach((dx) => { c.beginPath(); c.moveTo(64 + dx, 28); c.lineTo(64 + dx * 1.15, 18); c.stroke(); });
+    if (on) { const g = c.createRadialGradient(64, 30, 1, 64, 30, 18); g.addColorStop(0, 'rgba(255,60,50,.9)'); g.addColorStop(1, 'rgba(255,60,50,0)'); c.fillStyle = g; c.beginPath(); c.arc(64, 30, 18, 0, 7); c.fill(); }
+    c.fillStyle = on ? '#ff3b32' : '#4a1512'; c.beginPath(); c.arc(64, 30, 5, 0, 7); c.fill(); ink(c, 2); c.stroke();
+  });
+  sprites.mineOn = mine(true); sprites.mineOff = mine(false);
+  // portaaltextuur: boogvormige opening in de muur (met alpha), later op de muur geprojecteerd
+  PORTAL_HUES.forEach((hue, i) => {
+    const pw = 128, ph = 256, cv = document.createElement('canvas'); cv.width = pw; cv.height = ph; const c = cv.getContext('2d'); c.lineCap = 'round';
+    const arch = () => { c.beginPath(); c.moveTo(8, ph); c.lineTo(8, 70); c.quadraticCurveTo(8, 6, 64, 6); c.quadraticCurveTo(120, 6, 120, 70); c.lineTo(120, ph); c.closePath(); };
+    arch(); const g = c.createRadialGradient(64, 140, 6, 64, 140, 130);
+    g.addColorStop(0, `hsl(${hue},90%,88%)`); g.addColorStop(.5, `hsl(${hue},85%,52%)`); g.addColorStop(1, `hsl(${hue},80%,22%)`); c.fillStyle = g; c.fill();
+    c.save(); arch(); c.clip(); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 2.5;
+    for (let k = 0; k < 3; k++) { c.beginPath(); for (let a = 0; a < 9; a += .2) { const rr = 4 + a * 6 + k * 3; c.lineTo(64 + Math.cos(a + k * 2.1) * rr * .62, 150 + Math.sin(a + k * 2.1) * rr * 1.3); } c.stroke(); } c.restore();
+    arch(); ink(c, 7); c.stroke();
+    portalTex[i] = { w: pw, h: ph, data: c.getImageData(0, 0, pw, ph).data };
+  });
 }
-
 /* =====================  maze  ===================== */
 let maze = null; // { C,R,TW,TH,tiles }
 const cellCenter = (c) => c * P + T + S / 2;
@@ -439,7 +457,7 @@ const state = {
   level: 0, room: 0, running: false, over: false, time: 0,
   px: 0, py: 0, yaw: 0, pitch: 0, eye: EYE, bob: 0, speed: 0,
   items: [], door: null, nanny: null, nannyWake: 0, danger: 0, pathDist: 99, dangerClock: 0,
-  portals: [], traps: [], portalCd: 0, trapCd: 0, stun: 0, boost: 0, ammo: 0, weaponRoom: 0,
+  portals: [], traps: [], portalCd: 0, trapCd: 0, stun: 0, shake: 0, boost: 0, ammo: 0, weaponRoom: 0, dist: null,
   hint: '', hintAt: 0
 };
 let unlocked = Math.min(LEVELS.length - 1, Math.max(0, Number(localStorage.getItem(SAVE_KEY)) || 0));
@@ -481,23 +499,31 @@ function startRoom() {
   if (cfg.final) FINALE_WEAPONS.forEach((wp) => bonus.push({ wp, persist: false }));
   else if (state.room === state.weaponRoom && !loadWeapons().includes(state.level)) bonus.push({ wp: WEAPONS[state.level], persist: true });
   bonus.forEach(({ wp, persist }) => state.items.push({ type: 'weapon', sprite: 'w_' + wp.id, label: wp.label, icon: wp.icon, ...at(take(maxD * .2, 3)), got: false, bonus: true, persist }));
-  // portalparen
+  // portalparen: ze zitten in de muur
+  const wallDirs = (i) => DIRS.filter(([dx, dy]) => maze.tiles[2 * Math.floor(i / C) + 1 + dy][2 * (i % C) + 1 + dx] === 1);
+  const portalAt = (i, hue) => {
+    const [dx, dy] = pick(wallDirs(i)), c = i % C, r = Math.floor(i / C);
+    const plane = dx ? c * P + T + (dx > 0 ? S : 0) : r * P + T + (dy > 0 ? S : 0);
+    return { axis: dx ? 0 : 1, plane, center: cellCenter(dx ? r : c), x: dx ? plane : cellCenter(c), y: dx ? cellCenter(r) : plane, nx: -dx, ny: -dy, cx: cellCenter(c), cy: cellCenter(r), hue };
+  };
   state.portals = [];
   for (let n = 0; n < cfg.portals; n++) {
-    const a = take(4, 3), b = take(4, 3, (i) => Math.abs(dist[i] - dist[a]) >= maxD * .3);
-    state.portals.push({ ...at(a), pair: state.portals.length + 1, hue: n }, { ...at(b), pair: state.portals.length, hue: n });
+    const a = take(4, 3, (i) => wallDirs(i).length > 0);
+    const b = take(4, 3, (i) => wallDirs(i).length > 0 && Math.abs(dist[i] - dist[a]) >= maxD * .3);
+    state.portals.push({ ...portalAt(a, n), pair: state.portals.length + 1 }, { ...portalAt(b, n), pair: state.portals.length });
   }
-  // valkuilen (vertragen je) en bommen (waarschuwen de oppas)
+  // valluiken (laten je ergens anders in het huis vallen) en mijnen (waarschuwen de oppas)
   state.traps = [];
-  for (let n = 0; n < cfg.traps; n++) state.traps.push({ ...at(take(4, 1)), type: n % 2 ? 'bomb' : 'pit', spent: false });
-  state.portalCd = 0; state.trapCd = 0; state.stun = 0; state.boost = 0;
+  for (let n = 0; n < cfg.traps; n++) state.traps.push({ ...at(take(4, 1)), type: n % 2 ? 'mine' : 'trapdoor', spent: false });
+  state.dist = dist;
+  state.portalCd = 0; state.trapCd = 0; state.stun = 0; state.boost = 0; state.shake = 0;
   const nspots = []; dist.forEach((v, i) => { if (v >= maxD * .55 && !used.has(i)) nspots.push(i); });
   const ni = pick(nspots.length ? nspots : [far]);
   state.nanny = { x: cellCenter(ni % C), y: cellCenter(Math.floor(ni / C)), tx: null, ty: null, walk: 0, hp: NANNY_HP, stun: 0, down: false };
   state.nannyWake = cfg.wait; state.over = false; state.time = 0; state.danger = 0; state.pathDist = 99;
   hideSheet(); updateHud(); buildItemChips();
   const need = state.items.filter((i) => !i.bonus).map((i) => i.label.toLowerCase());
-  const extras = [cfg.portals ? 'portalen' : '', cfg.traps ? 'valkuilen en bommen' : ''].filter(Boolean).join(' en ');
+  const extras = [cfg.portals ? 'portalen' : '', cfg.traps ? 'valluiken en mijnen' : ''].filter(Boolean).join(' en ');
   toast(cfg.final ? `Eindspel — versla de oppas met wapens (${state.ammo} bij je) en zoek: ${need.join(', ')}.` : `${cfg.sub} · doolhof ${state.room + 1} van ${cfg.rooms}. Zoek: ${need.join(', ')}.${extras ? ' Pas op voor ' + extras + '!' : ''}`, 5200);
 }
 
@@ -563,7 +589,7 @@ function update(dt) {
   if (keys.has('ArrowLeft')) state.yaw -= 2.2 * dt; if (keys.has('ArrowRight')) state.yaw += 2.2 * dt;
   if (keys.has('ArrowUp')) state.pitch = Math.min(.42, state.pitch + 1.4 * dt); if (keys.has('ArrowDown')) state.pitch = Math.max(-.42, state.pitch - 1.4 * dt);
 
-  state.stun = Math.max(0, state.stun - dt); state.boost = Math.max(0, state.boost - dt); state.portalCd = Math.max(0, state.portalCd - dt); state.trapCd = Math.max(0, state.trapCd - dt);
+  state.stun = Math.max(0, state.stun - dt); state.shake = Math.max(0, state.shake - dt * .6); state.boost = Math.max(0, state.boost - dt); state.portalCd = Math.max(0, state.portalCd - dt); state.trapCd = Math.max(0, state.trapCd - dt);
   let f = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0) - touchMove.y;
   let s = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + touchMove.x;
   if (state.stun > 0) { f = 0; s = 0; }
@@ -589,12 +615,16 @@ function update(dt) {
     buildItemChips();
   }
   if (state.portalCd <= 0) for (const p of state.portals) if (Math.hypot(p.x - state.px, p.y - state.py) < .6) {
-    const to = state.portals[p.pair]; state.px = to.x; state.py = to.y; state.portalCd = 1.6; flash(`hsl(${PORTAL_HUES[p.hue]},90%,70%)`); beep(300, .35, .16); toast('Portaal!', 1200); break;
+    const to = state.portals[p.pair]; state.px = to.cx; state.py = to.cy; state.yaw = Math.atan2(to.ny, to.nx); state.portalCd = 1.6; flash(`hsl(${PORTAL_HUES[p.hue]},90%,70%)`); beep(300, .35, .16); toast('Portaal!', 1200); break;
   }
   if (state.trapCd <= 0) for (const t of state.traps) if (!t.spent && Math.hypot(t.x - state.px, t.y - state.py) < .55) {
     state.trapCd = 3;
-    if (t.type === 'pit') { state.stun = 2.4; flash('#000'); beep(90, .5, .25); toast('Een valkuil! Je klimt eruit…', 2400); }
-    else { t.spent = true; state.stun = 1.2; state.boost = 8; state.nannyWake = 0; flash('#fff3c0'); beep(60, .6, .35); toast('BOEM! Een bom — de oppas heeft je gehoord!', 2800); }
+    if (t.type === 'trapdoor') {
+      const n = state.nanny, C = maze.C, spots = [];
+      state.dist.forEach((v, i) => { if (v >= 2 && Math.hypot(cellCenter(i % C) - n.x, cellCenter(Math.floor(i / C)) - n.y) > 8 && Math.hypot(cellCenter(i % C) - t.x, cellCenter(Math.floor(i / C)) - t.y) > 10) spots.push(i); });
+      if (spots.length) { const i = pick(spots); state.px = cellCenter(i % C); state.py = cellCenter(Math.floor(i / C)); }
+      t.spent = true; state.stun = 1.5; state.shake = .6; flash('#000'); beep(80, .7, .3); toast('Het valluik klapt open — je valt dieper het huis in!', 3000);
+    } else { t.spent = true; state.stun = 2; state.boost = 10; state.nannyWake = 0; state.shake = 1; flash('#fff3c0'); beep(55, .8, .4); toast('Een mijn! De knal galmt door het huis — de oppas komt eraan.', 3200); }
     break;
   }
   const d = state.door;
@@ -710,7 +740,7 @@ function castRay(px, py, rdx, rdy) {
 function render() {
   const W = rw, H = rh, data = frameImg.data;
   const dirX = Math.cos(state.yaw), dirY = Math.sin(state.yaw), pl = Math.tan(FOV / 2), plX = -dirY * pl, plY = dirX * pl;
-  const proj = (W / 2) / pl, horizon = H / 2 + state.pitch * H + Math.sin(state.bob) * (state.speed > .1 ? 3 : 0) * (H / 400);
+  const proj = (W / 2) / pl, horizon = H / 2 + state.pitch * H + Math.sin(state.bob) * (state.speed > .1 ? 3 : 0) * (H / 400) + (state.shake > 0 ? (Math.random() - .5) * state.shake * 24 * (H / 400) : 0);
   const eye = state.eye, px = state.px, py = state.py;
 
   // vloer en plafond
@@ -741,10 +771,22 @@ function render() {
       const shade = Math.max(0, Math.min(1, 1.18 - t / 14)) * (hS[k] ? .8 : 1) * (arch ? .85 : 1), fk = 1 - shade;
       const tint = arch ? [.78, .9, 1.15] : [1, 1, 1];
       const kz = t / proj;
+      let portal = null;
+      if (!arch && state.portals.length) {
+        const hitAt = hS[k] ? py + t * rdy : px + t * rdx;
+        portal = state.portals.find((p) => p.axis === hS[k] && Math.abs(p.plane - hitAt) < .02 && Math.abs(hU[k] - p.center) < PORTAL_HALF) || null;
+      }
       for (let y = y0; y <= y1; y++) {
         const z = eye + (horizon - y) * kz, v = Math.max(0, Math.min(.999, (WALL_H - z) / WALL_H));
         const ti = (((v * TEX) | 0) * TEX + tu) * 4, o = (y * W + x) * 4;
         data[o] = Math.min(255, texWall[ti] * shade * tint[0] * .95 + FOG[0] * fk); data[o + 1] = Math.min(255, texWall[ti + 1] * shade * tint[1] * .95 + FOG[1] * fk); data[o + 2] = Math.min(255, texWall[ti + 2] * shade * tint[2] * .95 + FOG[2] * fk);
+        if (portal && z >= 0 && z < PORTAL_H) {
+          const tex = portalTex[portal.hue], px2 = Math.min(tex.w - 1, Math.floor(((hU[k] - portal.center) / (2 * PORTAL_HALF) + .5) * tex.w)), py2 = Math.min(tex.h - 1, Math.floor((1 - z / PORTAL_H) * tex.h)), pi = (py2 * tex.w + px2) * 4, a = tex.data[pi + 3] / 255;
+          if (a > 0) {
+            const glow = (1.05 + Math.sin(state.time * 4 + py2 * .05) * .12) * Math.max(shade, .55);
+            data[o] = data[o] * (1 - a) + Math.min(255, tex.data[pi] * glow) * a; data[o + 1] = data[o + 1] * (1 - a) + Math.min(255, tex.data[pi + 1] * glow) * a; data[o + 2] = data[o + 2] * (1 - a) + Math.min(255, tex.data[pi + 2] * glow) * a;
+          }
+        }
       }
       if (arch && y1 >= 0 && y1 < H) { for (let q = Math.max(0, y1 - 1); q <= y1; q++) { const o = (q * W + x) * 4; data[o] = 25; data[o + 1] = 22; data[o + 2] = 30; } }
     }
@@ -755,8 +797,7 @@ function render() {
   const list = [];
   const door = state.door; list.push({ x: door.x, y: door.y, img: doorReady() ? sprites.doorOpen : sprites.doorLocked, h: 1.7, z: 0 });
   for (const it of state.items) if (!it.got) list.push({ x: it.x, y: it.y, img: sprites[it.sprite], h: .55, z: .28 + Math.sin(state.time * 2.4 + it.x) * .06 });
-  for (const p of state.portals) list.push({ x: p.x, y: p.y, img: sprites['portal' + p.hue], h: 1.7 + Math.sin(state.time * 3 + p.x) * .04, z: 0 });
-  for (const t of state.traps) if (!t.spent) list.push({ x: t.x, y: t.y, img: sprites[t.type], h: t.type === 'pit' ? .3 : .45, z: 0 });
+  for (const t of state.traps) if (!t.spent) list.push({ x: t.x, y: t.y, img: t.type === 'mine' ? (Math.floor(state.time * 2) % 2 ? sprites.mineOn : sprites.mineOff) : sprites.trapdoor, h: t.type === 'mine' ? .3 : .45, z: 0 });
   const n = state.nanny; if (!n.down) list.push({ x: n.x, y: n.y, img: sprites.nanny, h: 1.8, z: Math.abs(Math.sin(n.walk)) * .05, sway: Math.sin(n.walk) * .04 });
   const invDet = 1 / (plX * dirY - dirX * plY);
   list.forEach((s) => { const rx = s.x - px, ry = s.y - py; s.tx = invDet * (dirY * rx - dirX * ry); s.ty = invDet * (-plY * rx + plX * ry); });
@@ -830,7 +871,7 @@ function buildMenu() {
   LEVELS.forEach((lv, i) => {
     const locked = i > unlocked, done = i < unlocked || (lv.final && localStorage.getItem(DONE_KEY) === '1');
     const b = document.createElement('button'); b.type = 'button'; b.className = 'level-card' + (lv.final ? ' final' : ''); b.disabled = locked;
-    b.innerHTML = `<div><span class="no">${lv.final ? 'Finale' : 'Level ' + (i + 1)}</span><h2>${lv.sub}</h2><p>${lv.rooms > 1 ? lv.rooms + ' doolhoven' : 'Eén enorm doolhof'} · ${lv.items} voorwerp${lv.items > 1 ? 'en' : ''} + deur${lv.portals ? ' · portalen' : ''}${lv.traps ? ' · valkuilen' : ''}${lv.final ? ' · baasgevecht' : ''}</p></div>
+    b.innerHTML = `<div><span class="no">${lv.final ? 'Finale' : 'Level ' + (i + 1)}</span><h2>${lv.sub}</h2><p>${lv.rooms > 1 ? lv.rooms + ' doolhoven' : 'Eén enorm doolhof'} · ${lv.items} voorwerp${lv.items > 1 ? 'en' : ''} + deur${lv.portals ? ' · portalen' : ''}${lv.traps ? ' · valluiken en mijnen' : ''}${lv.final ? ' · baasgevecht' : ''}</p></div>
       <div class="level-foot"><span>${lv.C}×${lv.R} kamers</span><span class="badge ${locked ? '' : done ? 'done' : 'open'}">${locked ? '🔒 Vergrendeld' : done ? '✓ Uitgespeeld' : 'Speel nu'}</span></div>`;
     b.onclick = () => startLevel(i); grid.appendChild(b);
   });
